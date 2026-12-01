@@ -1,130 +1,106 @@
-# Trail Explorer – Setup Guide
+# Trail Explorer – Supabase & Deployment Setup
 
 ## 1. Create a Supabase Project
 
-1. Go to [https://supabase.com](https://supabase.com) and sign in (or create a free account).
-2. Click **New project**.
-3. Choose your organisation, give the project a name (e.g. `trail-explorer`), set a strong database password, and pick the region closest to your users (e.g. South Asia).
-4. Wait for the project to finish provisioning (~2 minutes).
+1. Go to [supabase.com](https://supabase.com) and sign in.
+2. Click **New Project**, choose your organisation, give it a name (e.g. `trail-explorer`), set a database password, and pick the region closest to your users (e.g. `ap-south-1` for India/Nepal).
+3. Wait for the project to initialise (~2 minutes).
 
 ---
 
-## 2. Run schema.sql
+## 2. Run the Schema
 
-1. In the Supabase dashboard, open **SQL Editor** (left sidebar).
-2. Click **New query**.
-3. Copy the entire contents of `supabase/schema.sql` and paste it into the editor.
-4. Click **Run** (or press `Ctrl+Enter` / `Cmd+Enter`).
-5. Verify there are no errors. The output should show success messages for each CREATE TABLE and CREATE POLICY statement.
-
----
-
-## 3. Run seed.sql
-
-1. In the **SQL Editor**, open another **New query**.
-2. Copy the entire contents of `supabase/seed.sql` and paste it into the editor.
-3. Click **Run**.
-4. The insert uses `ON CONFLICT (slug) DO NOTHING`, so it is safe to run multiple times.
-5. After running, go to **Table Editor → trails** and confirm 51 rows are present.
+1. In the Supabase dashboard, go to **SQL Editor** → **New Query**.
+2. Open `supabase/schema.sql` from this repository.
+3. Paste the entire contents into the SQL Editor and click **Run**.
+4. Confirm all tables (`profiles`, `trails`, `favorites`, `completed_hikes`, `reviews`) appear in the **Table Editor**.
 
 ---
 
-## 4. Enable Auth Providers
+## 3. Seed the Trail Data
+
+1. Open **SQL Editor** → **New Query** again.
+2. Open `supabase/seed.sql` from this repository.
+3. Paste the entire contents and click **Run**.
+4. Verify by running `SELECT count(*) FROM trails;` — the result should be **51**.
+
+---
+
+## 4. Enable Authentication Providers
 
 ### Email / Password
-
-1. Go to **Authentication → Providers** in the Supabase dashboard.
-2. Ensure **Email** is enabled (it is on by default).
-3. Under **Email**, optionally enable "Confirm email" to require email verification.
+1. Go to **Authentication** → **Providers** → **Email**.
+2. Enable **Email provider**. Leave "Confirm email" enabled for production.
 
 ### Google OAuth
-
-1. In the same **Providers** list, click **Google**.
-2. Toggle it **on**.
-3. You will need a Google OAuth Client ID and Secret:
-   - Go to [https://console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials).
-   - Create an **OAuth 2.0 Client ID** (Web application).
-   - Add the following **Authorized redirect URIs**:
-     ```
-     https://<your-supabase-project-ref>.supabase.co/auth/v1/callback
-     ```
-   - Copy the **Client ID** and **Client Secret** back into the Supabase Google provider settings.
-4. Click **Save**.
+1. Go to [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services** → **Credentials** → **Create Credentials** → **OAuth client ID**.
+2. Set Application type to **Web application**.
+3. Add `https://<your-supabase-project-ref>.supabase.co/auth/v1/callback` as an **Authorised redirect URI**.
+4. Copy the **Client ID** and **Client secret**.
+5. Back in Supabase → **Authentication** → **Providers** → **Google** → enable and paste the Client ID and Client secret.
 
 ---
 
-## 5. Configure Site URL and Redirect URLs
+## 5. Set Redirect URLs
 
-1. Go to **Authentication → URL Configuration** in the Supabase dashboard.
-2. Set **Site URL** to your production Vercel URL, e.g.:
-   ```
-   https://trail-explorer.vercel.app
-   ```
-3. Under **Redirect URLs**, add:
-   ```
-   http://localhost:3000/**
-   https://trail-explorer.vercel.app/**
-   ```
-4. Click **Save**.
+1. In Supabase → **Authentication** → **URL Configuration**:
+   - **Site URL**: set to your production Vercel URL, e.g. `https://trail-explorer.vercel.app`
+   - **Redirect URLs**: add the following entries:
+     - `http://localhost:3000/**`
+     - `https://trail-explorer.vercel.app/**`
 
 ---
 
-## 6. Get Your Supabase Credentials
+## 6. Add Environment Variables in Vercel
 
-1. Go to **Project Settings → API** in the Supabase dashboard.
-2. Note down:
-   - **Project URL** (e.g. `https://xxxx.supabase.co`)
-   - **anon / public** key (this is `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+1. Go to your Vercel project → **Settings** → **Environment Variables**.
+2. Add the following (found in Supabase → **Project Settings** → **API**):
 
-> **Never** expose the `service_role` key on the client side or commit it to git.
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your anon/public key |
 
----
+> **Never** add `SUPABASE_SERVICE_ROLE_KEY` as a `NEXT_PUBLIC_` variable. Use it only in server-side seeding scripts.
 
-## 7. Add Environment Variables in Vercel
-
-1. Go to your project in the [Vercel dashboard](https://vercel.com/dashboard).
-2. Open **Settings → Environment Variables**.
-3. Add the following variables for **Production**, **Preview**, and **Development**:
-
-   | Name | Value |
-   |------|-------|
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxx.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `your-anon-key` |
-   | `NEXT_PUBLIC_SITE_URL` | `https://trail-explorer.vercel.app` *(optional)* |
-
-4. Click **Save**.
+3. Set variables for all three environments: **Production**, **Preview**, and **Development**.
 
 ---
 
-## 8. Redeploy
+## 7. Redeploy
 
-1. After saving the environment variables, go to **Deployments** in the Vercel dashboard.
-2. Click the three-dot menu on the latest deployment and choose **Redeploy**.
-3. Wait for the build to complete and visit your production URL.
+After saving environment variables in Vercel:
 
----
-
-## 9. Local Development
-
-1. Copy `.env.example` to `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Fill in the values in `.env.local`:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-   ```
-3. Start the dev server:
-   ```bash
-   npm run dev
-   ```
-4. Open [http://localhost:3000](http://localhost:3000).
+1. Go to **Deployments** → click **Redeploy** on the latest deployment, or push any commit to trigger a new deploy.
+2. Confirm the site loads, login/signup works, and trail data is visible.
 
 ---
 
-## Notes
+## 8. Local Development
 
-- The `supabase/schema.sql` file uses `DROP TRIGGER IF EXISTS` and `DROP POLICY IF EXISTS` before recreating them, so it is safe to re-run on an existing project.
-- The `SUPABASE_SERVICE_ROLE_KEY` is only needed for local seeding scripts. Never prefix it with `NEXT_PUBLIC_`, never commit it, and never expose it to the client.
-- All map layers (OpenFreeMap, OpenTopoMap, Esri Imagery, Waymarked Trails, AWS Terrain) are free and require no API key.
+```bash
+# Copy the example env file and fill in your values
+cp .env.example .env.local
+
+# Install dependencies
+npm install
+
+# Start the dev server
+npm run dev
+```
+
+Your `.env.local` should contain:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+```
+
+`.env.local` is in `.gitignore` — never commit it.
+
+---
+
+## 9. Notes
+
+- The `supabase/schema.sql` creates a trigger that automatically creates a `profiles` row whenever a new user signs up via `auth.users`. No manual profile creation is needed.
+- Row Level Security (RLS) is enabled on all tables. `trails` and `reviews` are publicly readable. All other tables are restricted to the owner.
+- Trail data (`data/trails.ts`) is the TypeScript source of truth. `supabase/seed.sql` is derived from it. If you update `data/trails.ts`, re-run `seed.sql` with `ON CONFLICT (slug) DO NOTHING` removed (or changed to `DO UPDATE`) to sync.
