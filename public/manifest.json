@@ -1,0 +1,21 @@
+{
+  "name": "Trail Explorer",
+  "short_name": "Trail Explorer",
+  "description": "Discover India & Nepal's greatest hiking trails",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1a0f",
+  "theme_color": "#1a4731",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

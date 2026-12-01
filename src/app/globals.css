@@ -1,26 +1,91 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────
+   Design-system tokens (Tailwind v4 @theme)
+───────────────────────────────────────────── */
+@theme {
+  /* Forest greens */
+  --color-forest-900: #0d2419;
+  --color-forest-800: #1a3d2b;
+  --color-forest-700: #1a4731;
+  --color-forest-600: #2d6a4f;
+  --color-forest-500: #40916c;
+  --color-forest-400: #52b788;
+
+  /* Earth tones */
+  --color-earth-700: #7f4f24;
+  --color-earth-500: #b08968;
+  --color-earth-300: #ddb892;
+
+  /* Snow white */
+  --color-snow: #f8f9fa;
+
+  /* Dark mode background */
+  --color-dark-bg: #0a1a0f;
+
+  /* Difficulty colours */
+  --color-difficulty-easy:     #52b788;
+  --color-difficulty-moderate: #f9c74f;
+  --color-difficulty-hard:     #f8961e;
+  --color-difficulty-expert:   #f94144;
+
+  /* Custom breakpoint */
+  --breakpoint-xs: 360px;
+
+  /* Typography */
+  --font-sans:    var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ─────────────────────────────────────────────
+   CSS variables (colour palette)
+───────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8f9fa;
+  --foreground: #0d2419;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  --background: #0a1a0f;
+  --foreground: #f8f9fa;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ─────────────────────────────────────────────
+   Base styles
+───────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
+
+  /* Reduced-motion support */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* Focus ring for keyboard navigation */
+  :focus-visible {
+    outline: 2px solid var(--color-forest-500);
+    outline-offset: 2px;
+  }
 }
