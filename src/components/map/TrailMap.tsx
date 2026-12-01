@@ -1,0 +1,894 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as maplibregl from 'maplibre-gl';
+import type {
+  Map,
+  GeoJSONSource,
+  MapLayerMouseEvent,
+  ErrorEvent as MapErrorEvent,
+  MapSourceDataEvent,
+  RasterSourceSpecification,
+} from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { Trail, Difficulty } from '@/types/trail';
+import { useToast } from '@/components/ui/Toast';
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const DEFAULT_CENTER: [number, number] = [82, 28];
+const DEFAULT_ZOOM = 5;
+const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
+  [60, 8],
+  [100, 40],
+];
+
+const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
+const DIFFICULTY_COLORS: Record<Difficulty, string> = {
+  Easy: '#22c55e',
+  Moderate: '#eab308',
+  Hard: '#f97316',
+  Expert: '#ef4444',
+};
+
+type BaseLayerId = 'openfreemap' | 'opentopomap' | 'esri-satellite';
+type OverlayKey = 'waymarked' | 'terrain';
+
+interface LayerState {
+  base: BaseLayerId;
+  waymarked: boolean;
+  terrain: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+export interface TrailMapProps {
+  trails: Trail[];
+  selectedTrailSlug?: string;
+  onTrailSelect?: (slug: string) => void;
+  showLayerSwitcher?: boolean;
+  height?: string;
+  className?: string;
+  initialBounds?: [[number, number], [number, number]];
+  fitBoundsOnTrailsChange?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// GeoJSON helpers
+// ---------------------------------------------------------------------------
+
+function trailsToGeoJSON(trails: Trail[]): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: trails.map((t) => ({
+      type: 'Feature',
+      geometry: {
+        type: 'Point',
+        coordinates: t.startCoords,
+      },
+      properties: {
+        slug: t.slug,
+        name: t.name,
+        difficulty: t.difficulty,
+        distanceKm: t.distanceKm,
+        elevationGainM: t.elevationGainM,
+        maxAltitudeM: t.maxAltitudeM,
+        color: DIFFICULTY_COLORS[t.difficulty],
+      },
+    })),
+  };
+}
+
+function selectedRouteGeoJSON(trail: Trail): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        geometry: trail.route,
+        properties: {},
+      },
+    ],
+  };
+}
+
+function waypointsGeoJSON(trail: Trail): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: trail.waypoints.map((wp) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: wp.coords },
+      properties: { name: wp.name, altitudeM: wp.altitudeM },
+    })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// MapSkeleton (exported for index.ts)
+// ---------------------------------------------------------------------------
+
+export function MapSkeleton({ height = '500px' }: { height?: string }) {
+  return (
+    <div
+      className="animate-pulse bg-gray-200 dark:bg-gray-700 rounded-lg flex items-center justify-center"
+      style={{ height }}
+      role="status"
+      aria-label="Loading map"
+    >
+      <div className="text-gray-400 dark:text-gray-500 text-sm">Loading map…</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// TrailMap
+// ---------------------------------------------------------------------------
+
+export default function TrailMap({
+  trails,
+  selectedTrailSlug,
+  onTrailSelect,
+  showLayerSwitcher = true,
+  height = '500px',
+  className = '',
+  initialBounds,
+  fitBoundsOnTrailsChange = false,
+}: TrailMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<Map | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
+  const accuracyLayerAddedRef = useRef(false);
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [mountKey, setMountKey] = useState(0);
+  const [layerSwitcherOpen, setLayerSwitcherOpen] = useState(false);
+  const [layers, setLayers] = useState<LayerState>({
+    base: 'openfreemap',
+    waymarked: false,
+    terrain: false,
+  });
+  const [terrain3d, setTerrain3d] = useState(false);
+
+  const { showToast } = useToast();
+
+  // -------------------------------------------------------------------------
+  // Layer management helpers
+  // -------------------------------------------------------------------------
+
+  const removeRasterBase = useCallback((map: Map) => {
+    if (map.getLayer('raster-base-layer')) map.removeLayer('raster-base-layer');
+    if (map.getSource('raster-base-source')) map.removeSource('raster-base-source');
+  }, []);
+
+  const removeWaymarked = useCallback((map: Map) => {
+    if (map.getLayer('waymarked-layer')) map.removeLayer('waymarked-layer');
+    if (map.getSource('waymarked-source')) map.removeSource('waymarked-source');
+  }, []);
+
+  const removeTerrain = useCallback((map: Map) => {
+    if (map.getTerrain()) map.setTerrain(null);
+    if (map.getLayer('hillshade-layer')) map.removeLayer('hillshade-layer');
+    if (map.getSource('terrain-dem')) map.removeSource('terrain-dem');
+  }, []);
+
+  const addWaymarked = useCallback(
+    (map: Map) => {
+      if (map.getSource('waymarked-source')) return;
+      map.addSource('waymarked-source', {
+        type: 'raster',
+        tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        attribution: '© Waymarked Trails',
+      });
+      map.addLayer({
+        id: 'waymarked-layer',
+        type: 'raster',
+        source: 'waymarked-source',
+        paint: { 'raster-opacity': 0.8 },
+      });
+      const handler = (e: MapErrorEvent) => {
+        if (String(e.error?.message ?? '').includes('waymarked')) {
+          removeWaymarked(map);
+          setLayers((prev) => ({ ...prev, waymarked: false }));
+          showToast('Waymarked Trails overlay failed to load. Disabled.', 'warning');
+          map.off('error', handler);
+        }
+      };
+      map.on('error', handler);
+    },
+    [removeWaymarked, showToast]
+  );
+
+  const addTerrain = useCallback(
+    (map: Map) => {
+      if (map.getSource('terrain-dem')) return;
+      map.addSource('terrain-dem', {
+        type: 'raster-dem',
+        tiles: [
+          'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+        ],
+        tileSize: 256,
+        encoding: 'terrarium',
+        attribution: '© Mapzen, AWS terrain tiles',
+      });
+
+      const style = map.getStyle();
+      const firstSymbolLayer = style.layers.find((l) => l.type === 'symbol')?.id;
+
+      map.addLayer(
+        {
+          id: 'hillshade-layer',
+          type: 'hillshade',
+          source: 'terrain-dem',
+          paint: {
+            'hillshade-shadow-color': '#473B24',
+            'hillshade-illumination-direction': 335,
+            'hillshade-exaggeration': 0.5,
+          },
+        },
+        firstSymbolLayer
+      );
+
+      const handler = (e: MapSourceDataEvent) => {
+        if (e.sourceId === 'terrain-dem') {
+          const err = (e as MapSourceDataEvent & { error?: { message?: string } }).error;
+          if (err?.message) {
+            removeTerrain(map);
+            setLayers((prev) => ({ ...prev, terrain: false }));
+            setTerrain3d(false);
+            showToast('Terrain data failed to load. Disabled.', 'warning');
+            map.off('sourcedata', handler);
+          }
+        }
+      };
+      map.on('sourcedata', handler);
+    },
+    [removeTerrain, showToast]
+  );
+
+  const switchBaseLayer = useCallback(
+    (map: Map, base: BaseLayerId) => {
+      removeRasterBase(map);
+      if (base === 'openfreemap') return;
+
+      const sources: Record<Exclude<BaseLayerId, 'openfreemap'>, RasterSourceSpecification> = {
+        opentopomap: {
+          type: 'raster',
+          tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '© OpenTopoMap (CC-BY-SA)',
+        },
+        'esri-satellite': {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          attribution: 'Tiles © Esri',
+        },
+      };
+
+      map.addSource('raster-base-source', sources[base]);
+      const firstLayerId = map.getStyle().layers[0]?.id;
+      map.addLayer(
+        {
+          id: 'raster-base-layer',
+          type: 'raster',
+          source: 'raster-base-source',
+          paint: { 'raster-opacity': 1 },
+        },
+        firstLayerId
+      );
+
+      const handler = (e: MapErrorEvent) => {
+        if (String(e.error?.message ?? '').includes('raster-base')) {
+          removeRasterBase(map);
+          setLayers((prev) => ({ ...prev, base: 'openfreemap' }));
+          showToast(
+            `${base === 'opentopomap' ? 'OpenTopoMap' : 'Esri Satellite'} failed to load. Switched back to default.`,
+            'warning'
+          );
+          map.off('error', handler);
+        }
+      };
+      map.on('error', handler);
+    },
+    [removeRasterBase, showToast]
+  );
+
+  // -------------------------------------------------------------------------
+  // Trail pins and selected route
+  // -------------------------------------------------------------------------
+
+  const setupTrailLayers = useCallback(
+    (map: Map) => {
+      const geojson = trailsToGeoJSON(trails);
+
+      if (map.getSource('trails-source')) {
+        (map.getSource('trails-source') as GeoJSONSource).setData(geojson);
+        return;
+      }
+
+      map.addSource('trails-source', {
+        type: 'geojson',
+        data: geojson,
+        cluster: true,
+        clusterMaxZoom: 10,
+        clusterRadius: 50,
+      });
+
+      map.addLayer({
+        id: 'trails-clusters',
+        type: 'circle',
+        source: 'trails-source',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': [
+            'step',
+            ['get', 'point_count'],
+            '#22c55e',
+            5,
+            '#f97316',
+            15,
+            '#ef4444',
+          ],
+          'circle-radius': ['step', ['get', 'point_count'], 18, 5, 24, 15, 30],
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      map.addLayer({
+        id: 'trails-cluster-count',
+        type: 'symbol',
+        source: 'trails-source',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': '{point_count_abbreviated}',
+          'text-size': 13,
+          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+        },
+        paint: { 'text-color': '#ffffff' },
+      });
+
+      map.addLayer({
+        id: 'trails-pins',
+        type: 'circle',
+        source: 'trails-source',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': ['get', 'color'],
+          'circle-radius': 9,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+
+      map.on('mouseenter', 'trails-pins', (e: MapLayerMouseEvent) => {
+        map.getCanvas().style.cursor = 'pointer';
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const props = feature.properties as {
+          name: string;
+          difficulty: string;
+          distanceKm: number;
+          elevationGainM: number;
+          slug: string;
+        };
+        const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
+
+        if (popupRef.current) popupRef.current.remove();
+        popupRef.current = new maplibregl.Popup({ closeButton: false, maxWidth: '240px' })
+          .setLngLat(coords)
+          .setHTML(
+            `<div class="p-2 text-sm">
+              <div class="font-semibold text-gray-900 mb-1">${props.name}</div>
+              <div class="text-gray-600 space-y-0.5">
+                <div>⚡ ${props.difficulty}</div>
+                <div>📏 ${props.distanceKm} km</div>
+                <div>⬆️ ${props.elevationGainM} m gain</div>
+              </div>
+            </div>`
+          )
+          .addTo(map);
+      });
+
+      map.on('mouseleave', 'trails-pins', () => {
+        map.getCanvas().style.cursor = '';
+        if (popupRef.current) {
+          popupRef.current.remove();
+          popupRef.current = null;
+        }
+      });
+
+      map.on('click', 'trails-pins', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const slug = (feature.properties as { slug: string }).slug;
+        onTrailSelect?.(slug);
+      });
+
+      map.on('click', 'trails-clusters', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const clusterId = (feature.properties as { cluster_id: number }).cluster_id;
+        const source = map.getSource('trails-source') as GeoJSONSource;
+        source
+          .getClusterExpansionZoom(clusterId)
+          .then((zoom) => {
+            map.easeTo({
+              center: (feature.geometry as GeoJSON.Point).coordinates as [number, number],
+              zoom: zoom ?? map.getZoom() + 2,
+            });
+          })
+          .catch(() => {
+            // ignore
+          });
+      });
+
+      map.on('mouseenter', 'trails-clusters', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+      map.on('mouseleave', 'trails-clusters', () => {
+        map.getCanvas().style.cursor = '';
+      });
+    },
+    [trails, onTrailSelect]
+  );
+
+  const setupSelectedRoute = useCallback(
+    (map: Map, slug: string | undefined) => {
+      ['selected-route', 'selected-waypoints'].forEach((id) => {
+        if (map.getLayer(id)) map.removeLayer(id);
+        if (map.getSource(id)) map.removeSource(id);
+      });
+
+      if (!slug) return;
+      const trail = trails.find((t) => t.slug === slug);
+      if (!trail) return;
+
+      map.addSource('selected-route', {
+        type: 'geojson',
+        data: selectedRouteGeoJSON(trail),
+      });
+      map.addLayer({
+        id: 'selected-route',
+        type: 'line',
+        source: 'selected-route',
+        paint: {
+          'line-color': '#3b82f6',
+          'line-width': 4,
+          'line-opacity': 0.9,
+        },
+      });
+
+      if (trail.waypoints.length > 0) {
+        map.addSource('selected-waypoints', {
+          type: 'geojson',
+          data: waypointsGeoJSON(trail),
+        });
+        map.addLayer({
+          id: 'selected-waypoints',
+          type: 'circle',
+          source: 'selected-waypoints',
+          paint: {
+            'circle-color': '#3b82f6',
+            'circle-radius': 6,
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#ffffff',
+          },
+        });
+      }
+
+      const coords = trail.route.coordinates;
+      if (coords.length > 1) {
+        const lngs = coords.map((c) => c[0]);
+        const lats = coords.map((c) => c[1]);
+        map.fitBounds(
+          [
+            [Math.min(...lngs), Math.min(...lats)],
+            [Math.max(...lngs), Math.max(...lats)],
+          ],
+          { padding: 60, maxZoom: 13 }
+        );
+      }
+    },
+    [trails]
+  );
+
+  // -------------------------------------------------------------------------
+  // Map initialisation
+  // -------------------------------------------------------------------------
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: OPENFREEMAP_STYLE,
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      attributionControl: false,
+    });
+
+    mapRef.current = map;
+
+    timeoutRef.current = setTimeout(() => {
+      if (!mapRef.current) return;
+      console.error('MapLibre map failed to load within 12 seconds.');
+      setLoadFailed(true);
+    }, 12000);
+
+    map.on('load', () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = null;
+      }
+      setMapLoaded(true);
+
+      map.addControl(new maplibregl.NavigationControl(), 'top-right');
+      map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: window.innerWidth < 768 }),
+        'bottom-right'
+      );
+
+      const bounds = initialBounds ?? DEFAULT_BOUNDS;
+      map.fitBounds(bounds, { padding: 20, animate: false });
+
+      setupTrailLayers(map);
+      setupSelectedRoute(map, selectedTrailSlug);
+    });
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && popupRef.current) {
+        popupRef.current.remove();
+        popupRef.current = null;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (popupRef.current) popupRef.current.remove();
+      if (userMarkerRef.current) userMarkerRef.current.remove();
+      map.remove();
+      mapRef.current = null;
+      accuracyLayerAddedRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mountKey]);
+
+  // -------------------------------------------------------------------------
+  // Reactive updates after load
+  // -------------------------------------------------------------------------
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    setupTrailLayers(map);
+    if (fitBoundsOnTrailsChange && trails.length > 0) {
+      fitToTrails(map);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trails, mapLoaded, fitBoundsOnTrailsChange, setupTrailLayers]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    setupSelectedRoute(map, selectedTrailSlug);
+  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    switchBaseLayer(map, layers.base);
+    if (layers.waymarked) addWaymarked(map); else removeWaymarked(map);
+    if (layers.terrain) addTerrain(map); else removeTerrain(map);
+  }, [layers, mapLoaded, switchBaseLayer, addWaymarked, removeWaymarked, addTerrain, removeTerrain]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    if (terrain3d && map.getSource('terrain-dem')) {
+      map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+    } else {
+      map.setTerrain(null);
+    }
+  }, [terrain3d, mapLoaded]);
+
+  // -------------------------------------------------------------------------
+  // Control handlers
+  // -------------------------------------------------------------------------
+
+  function fitToTrails(map: Map) {
+    if (trails.length === 0) return;
+    const lngs = trails.map((t) => t.startCoords[0]);
+    const lats = trails.map((t) => t.startCoords[1]);
+    map.fitBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      { padding: 60 }
+    );
+  }
+
+  const handleResetView = () => {
+    mapRef.current?.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM });
+  };
+
+  const handleNearMe = () => {
+    if (!navigator.geolocation) {
+      showToast('Geolocation is not supported by your browser.', 'warning');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const map = mapRef.current;
+        if (!map) return;
+        const { longitude, latitude } = pos.coords;
+
+        userMarkerRef.current?.remove();
+        if (accuracyLayerAddedRef.current) {
+          if (map.getLayer('accuracy-circle')) map.removeLayer('accuracy-circle');
+          if (map.getSource('accuracy-source')) map.removeSource('accuracy-source');
+        }
+
+        map.addSource('accuracy-source', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [longitude, latitude] },
+            properties: {},
+          },
+        });
+        map.addLayer({
+          id: 'accuracy-circle',
+          type: 'circle',
+          source: 'accuracy-source',
+          paint: {
+            'circle-radius': 20,
+            'circle-color': '#3b82f6',
+            'circle-opacity': 0.15,
+            'circle-stroke-width': 1,
+            'circle-stroke-color': '#3b82f6',
+          },
+        });
+        accuracyLayerAddedRef.current = true;
+
+        const el = document.createElement('div');
+        el.className = 'w-4 h-4 rounded-full bg-blue-600 border-2 border-white shadow-lg';
+        userMarkerRef.current = new maplibregl.Marker({ element: el })
+          .setLngLat([longitude, latitude])
+          .addTo(map);
+
+        map.flyTo({ center: [longitude, latitude], zoom: 13 });
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          showToast('Location permission denied.', 'error');
+        } else {
+          showToast('Could not get your location.', 'error');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleFitToTrails = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    fitToTrails(map);
+  };
+
+  const handleTerrain3dToggle = () => {
+    if (!layers.terrain) {
+      setLayers((prev) => ({ ...prev, terrain: true }));
+      setTerrain3d(true);
+    } else {
+      setTerrain3d((prev) => !prev);
+    }
+  };
+
+  // -------------------------------------------------------------------------
+  // Render
+  // -------------------------------------------------------------------------
+
+  if (loadFailed) {
+    return (
+      <div
+        className={`flex items-center justify-center bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 ${className}`}
+        style={{ height }}
+      >
+        <div className="text-center p-6">
+          <div className="text-4xl mb-3">🗺️</div>
+          <p className="text-gray-700 dark:text-gray-300 font-medium mb-4">
+            Map failed to load
+          </p>
+          <button
+            onClick={() => {
+              setLoadFailed(false);
+              setMapLoaded(false);
+              setMountKey((k) => k + 1);
+            }}
+            className="px-4 py-2 bg-green-700 hover:bg-green-800 text-white rounded-lg text-sm font-medium transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative ${className}`} style={{ height }}>
+      <div
+        ref={containerRef}
+        className="w-full h-full"
+        role="region"
+        aria-label="Trail map"
+      />
+
+      {mapLoaded && (
+        <>
+          {/* Custom controls – top-left */}
+          <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
+            <button
+              onClick={handleResetView}
+              title="Reset to India-Nepal view"
+              aria-label="Reset map view to India and Nepal"
+              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              🏔️ Reset
+            </button>
+            <button
+              onClick={handleNearMe}
+              title="Zoom to my location"
+              aria-label="Zoom to my location"
+              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              📍 Near me
+            </button>
+            <button
+              onClick={handleFitToTrails}
+              title="Fit all trail pins"
+              aria-label="Fit map to all visible trail pins"
+              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              📌 Fit trails
+            </button>
+            <button
+              onClick={handleTerrain3dToggle}
+              title="Toggle 3D terrain"
+              aria-label={terrain3d ? 'Disable 3D terrain' : 'Enable 3D terrain'}
+              className={`bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium transition-colors ${
+                terrain3d
+                  ? 'text-blue-600 ring-1 ring-blue-500'
+                  : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
+              }`}
+            >
+              🏔 3D
+            </button>
+          </div>
+
+          {/* Layer switcher – top-right below navigation */}
+          {showLayerSwitcher && (
+            <div className="absolute top-24 right-2 z-10">
+              <button
+                onClick={() => setLayerSwitcherOpen((o) => !o)}
+                aria-label={layerSwitcherOpen ? 'Close layer switcher' : 'Open layer switcher'}
+                aria-expanded={layerSwitcherOpen}
+                className="bg-white dark:bg-gray-800 shadow rounded p-1.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                  />
+                </svg>
+              </button>
+
+              {layerSwitcherOpen && (
+                <div
+                  className="absolute right-0 top-9 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-3 w-52 text-sm"
+                  role="dialog"
+                  aria-label="Map layer switcher"
+                >
+                  <p className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                    Base layer
+                  </p>
+                  {(
+                    [
+                      { id: 'openfreemap', label: 'OpenFreeMap (default)' },
+                      { id: 'opentopomap', label: 'OpenTopoMap' },
+                      { id: 'esri-satellite', label: 'Esri Satellite' },
+                    ] as { id: BaseLayerId; label: string }[]
+                  ).map(({ id, label }) => (
+                    <label
+                      key={id}
+                      className="flex items-center gap-2 py-1 cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                    >
+                      <input
+                        type="radio"
+                        name="base-layer"
+                        value={id}
+                        checked={layers.base === id}
+                        onChange={() => setLayers((prev) => ({ ...prev, base: id }))}
+                        aria-label={`Use ${label} as base layer`}
+                        className="accent-green-700"
+                      />
+                      {label}
+                    </label>
+                  ))}
+
+                  <hr className="my-2 border-gray-200 dark:border-gray-600" />
+                  <p className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                    Overlays
+                  </p>
+
+                  {(
+                    [
+                      { key: 'waymarked' as OverlayKey, label: 'Waymarked Trails' },
+                      { key: 'terrain' as OverlayKey, label: 'Hillshade / Terrain' },
+                    ]
+                  ).map(({ key, label }) => (
+                    <label
+                      key={key}
+                      className="flex items-center gap-2 py-1 cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={layers[key]}
+                        onChange={(e) =>
+                          setLayers((prev) => ({ ...prev, [key]: e.target.checked }))
+                        }
+                        aria-label={`Toggle ${label} overlay`}
+                        className="accent-green-700"
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Difficulty legend */}
+          <div className="absolute bottom-8 left-2 z-10 bg-white dark:bg-gray-800 shadow rounded-lg px-2 py-1.5 text-xs space-y-0.5">
+            {(Object.entries(DIFFICULTY_COLORS) as [Difficulty, string][]).map(
+              ([diff, color]) => (
+                <div key={diff} className="flex items-center gap-1.5">
+                  <span
+                    className="w-3 h-3 rounded-full inline-block"
+                    style={{ backgroundColor: color }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-gray-600 dark:text-gray-300">{diff}</span>
+                </div>
+              )
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
