@@ -7,7 +7,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["maplibre-gl"],
   images: {
     remotePatterns: [
       {

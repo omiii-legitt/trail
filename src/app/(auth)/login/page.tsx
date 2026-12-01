@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { z } from 'zod'
@@ -29,7 +29,7 @@ function mapAuthError(message: string): string {
   return message
 }
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
   const redirectTo = params.get('redirectTo') ?? '/profile'
@@ -226,5 +226,13 @@ export default function LoginPage() {
         </Link>
       </p>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-8 bg-stone-200 dark:bg-stone-700 rounded w-32" /><div className="h-10 bg-stone-200 dark:bg-stone-700 rounded" /></div>}>
+      <LoginForm />
+    </Suspense>
   )
 }

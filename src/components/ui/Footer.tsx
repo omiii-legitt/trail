@@ -130,7 +130,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 pt-6 border-t border-forest-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-          <p>© {new Date().getFullYear()} Trail Explorer. Open source under MIT.</p>
+          <p>© 2026 Trail Explorer. Open source under MIT.</p>
           <div className="flex items-center gap-4">
             <a
               href="https://github.com/omiii-legitt/trail"
