@@ -1,0 +1,60 @@
+export type Difficulty = 'Easy' | 'Moderate' | 'Hard' | 'Expert';
+
+export type TrailTag =
+  | 'snow'
+  | 'lake'
+  | 'pass'
+  | 'peak'
+  | 'waterfall'
+  | 'cultural'
+  | 'beginner-friendly'
+  | 'glacier'
+  | 'forest'
+  | 'desert'
+  | 'river'
+  | 'temple';
+
+export interface GeoJSONLineString {
+  type: 'LineString';
+  coordinates: [number, number][];
+}
+
+export interface TrailWaypoint {
+  name: string;
+  coords: [number, number];
+  altitudeM: number;
+}
+
+export interface ItineraryDay {
+  day: number;
+  from: string;
+  to: string;
+  distanceKm: number;
+  elevationM: number;
+  notes: string;
+}
+
+export interface Trail {
+  slug: string;
+  name: string;
+  country: 'India' | 'Nepal';
+  region: string;
+  startCoords: [number, number]; // [lng, lat]
+  route: GeoJSONLineString;
+  distanceKm: number;
+  elevationGainM: number;
+  maxAltitudeM: number;
+  durationDays: number;
+  difficulty: Difficulty;
+  bestMonths: string[];
+  permitInfo: string;
+  nearestTown: string;
+  howToReach: string;
+  safetyNotes: string[];
+  highlights: string[];
+  tags: TrailTag[];
+  description: string;
+  dataSource: string;
+  waypoints: TrailWaypoint[];
+  itinerary: ItineraryDay[];
+}
