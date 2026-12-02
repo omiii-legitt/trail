@@ -15,6 +15,18 @@ import type { Trail, Difficulty } from '@/types/trail';
 import { useToast } from '@/components/ui/Toast';
 
 // ---------------------------------------------------------------------------
+// Worker URL — must be set once before any Map instance is created.
+// MapLibre v5 derives the worker path from import.meta.url at runtime; inside
+// a Next.js / webpack bundle that resolves to a /_next/static/chunks/*.js URL
+// and the worker file is never found, so the map initialises without a tile
+// worker, renders exactly one background raster tile, then times out.
+// Serving the worker from /public gives it a stable, predictable URL.
+// ---------------------------------------------------------------------------
+if (typeof window !== 'undefined') {
+  maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
+}
+
+// ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
@@ -145,6 +157,7 @@ export default function TrailMap({
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const accuracyLayerAddedRef = useRef(false);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -523,9 +536,17 @@ export default function TrailMap({
 
     timeoutRef.current = setTimeout(() => {
       if (!mapRef.current) return;
-      console.error('MapLibre map failed to load within 12 seconds.');
+      console.error(
+        '[TrailMap] Map failed to load within 12 seconds. ' +
+        'Worker URL: /maplibre-gl-worker.mjs — verify the file exists in /public. ' +
+        'Style URL: ' + OPENFREEMAP_STYLE
+      );
       setLoadFailed(true);
     }, 12000);
+
+    map.on('error', (e: MapErrorEvent) => {
+      console.error('[TrailMap] MapLibre error:', e.error?.message ?? e, (e as unknown as { sourceId?: string }).sourceId ?? '');
+    });
 
     map.on('load', () => {
       if (timeoutRef.current) {
@@ -533,6 +554,19 @@ export default function TrailMap({
         timeoutRef.current = null;
       }
       setMapLoaded(true);
+
+      // Force the map to fill its container — the container may still be
+      // settling layout when the map instance is created (flex/h-full parents),
+      // so an explicit resize ensures the canvas is the right size.
+      map.resize();
+
+      // Keep the canvas correctly sized whenever the container changes.
+      if (containerRef.current) {
+        resizeObserverRef.current = new ResizeObserver(() => {
+          mapRef.current?.resize();
+        });
+        resizeObserverRef.current.observe(containerRef.current);
+      }
 
       map.addControl(new maplibregl.NavigationControl(), 'top-right');
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
@@ -561,6 +595,10 @@ export default function TrailMap({
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (popupRef.current) popupRef.current.remove();
       if (userMarkerRef.current) userMarkerRef.current.remove();
+      if (resizeObserverRef.current) {
+        resizeObserverRef.current.disconnect();
+        resizeObserverRef.current = null;
+      }
       map.remove();
       mapRef.current = null;
       accuracyLayerAddedRef.current = false;
@@ -712,8 +750,12 @@ export default function TrailMap({
       >
         <div className="text-center p-6">
           <div className="text-4xl mb-3">🗺️</div>
-          <p className="text-gray-700 dark:text-gray-300 font-medium mb-4">
+          <p className="text-gray-700 dark:text-gray-300 font-medium mb-1">
             Map failed to load
+          </p>
+          <p className="text-gray-500 dark:text-gray-400 text-xs mb-4">
+            Check the browser console for the exact error. The map tiles are
+            served by OpenFreeMap — no API key required.
           </p>
           <button
             onClick={() => {

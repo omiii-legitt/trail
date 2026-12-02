@@ -51,6 +51,7 @@ vi.mock('maplibre-gl', () => {
     AttributionControl,
     Popup,
     Marker,
+    setWorkerUrl: vi.fn(),
     default: { Map, NavigationControl, ScaleControl, AttributionControl, Popup, Marker },
   };
 });

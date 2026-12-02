@@ -22,6 +22,15 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      // MapLibre GL v5 loads its tile-decoding worker from /public/maplibre-gl-worker.mjs.
+      // The browser requires the correct MIME type and same-origin access.
+      {
+        source: "/maplibre-gl-worker.mjs",
+        headers: [
+          { key: "Content-Type", value: "application/javascript" },
+          { key: "Access-Control-Allow-Origin", value: "*" },
+        ],
+      },
     ];
   },
   cacheComponents: true,
