@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS public.completed_hikes (
   user_id         UUID NOT NULL REFERENCES public.profiles (id) ON DELETE CASCADE,
   trail_id        UUID NOT NULL REFERENCES public.trails   (id) ON DELETE CASCADE,
   completed_on    DATE,
-  personal_notes  TEXT,
+  notes           TEXT,
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, trail_id)
