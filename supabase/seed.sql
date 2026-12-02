@@ -10,7 +10,7 @@
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kedarkantha','Kedarkantha Peak','India','Uttarakhand',ARRAY[78.1,31.1]::numeric[],
+VALUES ('kedarkantha','Kedarkantha Peak','India','Uttarakhand','[78.1,31.1]'::jsonb,
 '{"type":"LineString","coordinates":[[78.1,31.1],[78.11,31.12],[78.13,31.15],[78.14,31.18],[78.15,31.2]]}'::jsonb,
 12,1800,3800,6,'Moderate',
 ARRAY['December','January','February','March','April'],
@@ -27,7 +27,7 @@ ARRAY['snow','peak','beginner-friendly','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('hampta-pass','Hampta Pass','India','Himachal Pradesh',ARRAY[77.19,32.27]::numeric[],
+VALUES ('hampta-pass','Hampta Pass','India','Himachal Pradesh','[77.19,32.27]'::jsonb,
 '{"type":"LineString","coordinates":[[77.19,32.27],[77.22,32.26],[77.26,32.24],[77.3,32.22],[77.35,32.19]]}'::jsonb,
 26,2200,4270,5,'Moderate',
 ARRAY['June','July','August','September'],
@@ -44,7 +44,7 @@ ARRAY['pass','lake','snow','glacier'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('valley-of-flowers','Valley of Flowers','India','Uttarakhand',ARRAY[79.56,30.57]::numeric[],
+VALUES ('valley-of-flowers','Valley of Flowers','India','Uttarakhand','[79.56,30.57]'::jsonb,
 '{"type":"LineString","coordinates":[[79.56,30.57],[79.6,30.62],[79.65,30.68],[79.68,30.72],[79.7,30.76]]}'::jsonb,
 38,1800,3658,6,'Moderate',
 ARRAY['July','August','September'],
@@ -61,7 +61,7 @@ ARRAY['lake','waterfall','forest','cultural'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('hemkund-sahib','Hemkund Sahib','India','Uttarakhand',ARRAY[79.56,30.57]::numeric[],
+VALUES ('hemkund-sahib','Hemkund Sahib','India','Uttarakhand','[79.56,30.57]'::jsonb,
 '{"type":"LineString","coordinates":[[79.56,30.57],[79.6,30.62],[79.65,30.68],[79.66,30.74],[79.67,30.78]]}'::jsonb,
 19,1800,4329,2,'Moderate',
 ARRAY['June','July','August','September','October'],
@@ -78,7 +78,7 @@ ARRAY['lake','cultural','temple','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('roopkund','Roopkund Lake','India','Uttarakhand',ARRAY[79.73,30.07]::numeric[],
+VALUES ('roopkund','Roopkund Lake','India','Uttarakhand','[79.73,30.07]'::jsonb,
 '{"type":"LineString","coordinates":[[79.73,30.07],[79.76,30.12],[79.78,30.18],[79.8,30.25],[79.82,30.3]]}'::jsonb,
 53,3650,5029,8,'Hard',
 ARRAY['May','June','September','October'],
@@ -102,7 +102,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('har-ki-dun','Har Ki Dun','India','Uttarakhand',ARRAY[77.95,31.17]::numeric[],
+VALUES ('har-ki-dun','Har Ki Dun','India','Uttarakhand','[77.95,31.17]'::jsonb,
 '{"type":"LineString","coordinates":[[77.95,31.17],[77.97,31.19],[78.0,31.22],[78.03,31.25],[78.06,31.27]]}'::jsonb,
 50,2100,3566,7,'Moderate',
 ARRAY['April','May','June','September','October','November'],
@@ -119,7 +119,7 @@ ARRAY['forest','river','cultural','glacier','temple'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kuari-pass','Kuari Pass','India','Uttarakhand',ARRAY[79.57,30.52]::numeric[],
+VALUES ('kuari-pass','Kuari Pass','India','Uttarakhand','[79.57,30.52]'::jsonb,
 '{"type":"LineString","coordinates":[[79.57,30.52],[79.56,30.56],[79.54,30.6],[79.53,30.65],[79.52,30.68]]}'::jsonb,
 29,1900,4268,5,'Moderate',
 ARRAY['November','December','January','February','March','April'],
@@ -136,7 +136,7 @@ ARRAY['snow','pass','peak','beginner-friendly'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('chopta-tungnath','Chopta-Tungnath-Chandrashila','India','Uttarakhand',ARRAY[79.4,30.5]::numeric[],
+VALUES ('chopta-tungnath','Chopta-Tungnath-Chandrashila','India','Uttarakhand','[79.4,30.5]'::jsonb,
 '{"type":"LineString","coordinates":[[79.4,30.5],[79.41,30.52],[79.42,30.54],[79.43,30.56]]}'::jsonb,
 8,1000,4090,2,'Easy',
 ARRAY['April','May','June','October','November','December','January','February'],
@@ -153,7 +153,7 @@ ARRAY['peak','temple','cultural','snow','beginner-friendly','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('brahmatal','Brahmatal Trek','India','Uttarakhand',ARRAY[79.73,30.07]::numeric[],
+VALUES ('brahmatal','Brahmatal Trek','India','Uttarakhand','[79.73,30.07]'::jsonb,
 '{"type":"LineString","coordinates":[[79.73,30.07],[79.74,30.1],[79.75,30.14],[79.76,30.18],[79.77,30.2]]}'::jsonb,
 22,2300,3800,6,'Moderate',
 ARRAY['December','January','February','March'],
@@ -170,7 +170,7 @@ ARRAY['lake','snow','pass','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('dodital-darwa','Dodital-Darwa Pass','India','Uttarakhand',ARRAY[78.18,30.73]::numeric[],
+VALUES ('dodital-darwa','Dodital-Darwa Pass','India','Uttarakhand','[78.18,30.73]'::jsonb,
 '{"type":"LineString","coordinates":[[78.18,30.73],[78.2,30.77],[78.22,30.82],[78.24,30.87],[78.26,30.9]]}'::jsonb,
 42,2500,4110,7,'Moderate',
 ARRAY['May','June','September','October'],
@@ -194,7 +194,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('beas-kund','Beas Kund','India','Himachal Pradesh',ARRAY[77.14,32.3]::numeric[],
+VALUES ('beas-kund','Beas Kund','India','Himachal Pradesh','[77.14,32.3]'::jsonb,
 '{"type":"LineString","coordinates":[[77.14,32.3],[77.14,32.33],[77.15,32.35],[77.16,32.37]]}'::jsonb,
 14,900,3540,3,'Moderate',
 ARRAY['June','July','August','September'],
@@ -211,7 +211,7 @@ ARRAY['lake','glacier','snow','beginner-friendly'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('triund','Triund','India','Himachal Pradesh',ARRAY[76.32,32.24]::numeric[],
+VALUES ('triund','Triund','India','Himachal Pradesh','[76.32,32.24]'::jsonb,
 '{"type":"LineString","coordinates":[[76.32,32.24],[76.33,32.26],[76.34,32.28],[76.35,32.3]]}'::jsonb,
 9,950,2875,2,'Easy',
 ARRAY['March','April','May','June','September','October','November'],
@@ -228,7 +228,7 @@ ARRAY['peak','beginner-friendly','cultural','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kheerganga','Kheerganga','India','Himachal Pradesh',ARRAY[77.37,31.98]::numeric[],
+VALUES ('kheerganga','Kheerganga','India','Himachal Pradesh','[77.37,31.98]'::jsonb,
 '{"type":"LineString","coordinates":[[77.37,31.98],[77.38,32.01],[77.39,32.04],[77.4,32.07]]}'::jsonb,
 12,900,2960,2,'Easy',
 ARRAY['May','June','July','August','September','October'],
@@ -245,7 +245,7 @@ ARRAY['waterfall','river','temple','forest','beginner-friendly','cultural'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('bhrigu-lake','Bhrigu Lake','India','Himachal Pradesh',ARRAY[77.21,32.26]::numeric[],
+VALUES ('bhrigu-lake','Bhrigu Lake','India','Himachal Pradesh','[77.21,32.26]'::jsonb,
 '{"type":"LineString","coordinates":[[77.21,32.26],[77.22,32.29],[77.23,32.32],[77.24,32.35]]}'::jsonb,
 22,1600,4300,4,'Moderate',
 ARRAY['May','June','July','August','September','October'],
@@ -262,7 +262,7 @@ ARRAY['lake','snow','peak','cultural'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('pin-parvati','Pin Parvati Pass','India','Himachal Pradesh',ARRAY[77.72,31.93]::numeric[],
+VALUES ('pin-parvati','Pin Parvati Pass','India','Himachal Pradesh','[77.72,31.93]'::jsonb,
 '{"type":"LineString","coordinates":[[77.72,31.93],[77.68,31.97],[77.63,32.02],[77.57,32.06],[77.5,32.08]]}'::jsonb,
 110,5000,5319,11,'Expert',
 ARRAY['July','August','September'],
@@ -286,7 +286,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('rupin-pass','Rupin Pass','India','Himachal Pradesh / Uttarakhand',ARRAY[77.76,31.37]::numeric[],
+VALUES ('rupin-pass','Rupin Pass','India','Himachal Pradesh / Uttarakhand','[77.76,31.37]'::jsonb,
 '{"type":"LineString","coordinates":[[77.76,31.37],[77.73,31.42],[77.7,31.47],[77.67,31.52],[77.63,31.56]]}'::jsonb,
 52,3200,4650,8,'Hard',
 ARRAY['May','June','September','October'],
@@ -303,7 +303,7 @@ ARRAY['pass','waterfall','snow','river','glacier'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('chandrakhani-pass','Chandrakhani Pass','India','Himachal Pradesh',ARRAY[77.17,32.11]::numeric[],
+VALUES ('chandrakhani-pass','Chandrakhani Pass','India','Himachal Pradesh','[77.17,32.11]'::jsonb,
 '{"type":"LineString","coordinates":[[77.17,32.11],[77.14,32.14],[77.11,32.17],[77.08,32.2]]}'::jsonb,
 35,2200,3660,4,'Moderate',
 ARRAY['May','June','July','August','September','October'],
@@ -320,7 +320,7 @@ ARRAY['pass','cultural','forest','peak'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('sar-pass','Sar Pass','India','Himachal Pradesh',ARRAY[77.31,31.99]::numeric[],
+VALUES ('sar-pass','Sar Pass','India','Himachal Pradesh','[77.31,31.99]'::jsonb,
 '{"type":"LineString","coordinates":[[77.31,31.99],[77.29,32.03],[77.27,32.07],[77.25,32.1],[77.22,32.13]]}'::jsonb,
 48,2300,4250,5,'Moderate',
 ARRAY['May','June'],
@@ -337,7 +337,7 @@ ARRAY['pass','lake','snow','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kashmir-great-lakes','Kashmir Great Lakes','India','Jammu & Kashmir',ARRAY[75.29,34.3]::numeric[],
+VALUES ('kashmir-great-lakes','Kashmir Great Lakes','India','Jammu & Kashmir','[75.29,34.3]'::jsonb,
 '{"type":"LineString","coordinates":[[75.29,34.3],[75.22,34.25],[75.14,34.2],[75.06,34.15],[74.98,34.12]]}'::jsonb,
 72,4700,4300,7,'Hard',
 ARRAY['July','August','September'],
@@ -354,7 +354,7 @@ ARRAY['lake','pass','snow','peak'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('tarsar-marsar','Tarsar Marsar','India','Jammu & Kashmir',ARRAY[75.26,34.09]::numeric[],
+VALUES ('tarsar-marsar','Tarsar Marsar','India','Jammu & Kashmir','[75.26,34.09]'::jsonb,
 '{"type":"LineString","coordinates":[[75.26,34.09],[75.22,34.11],[75.17,34.13],[75.13,34.15],[75.1,34.17]]}'::jsonb,
 46,2600,4200,6,'Moderate',
 ARRAY['July','August','September'],
@@ -378,7 +378,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('markha-valley','Markha Valley','India','Ladakh',ARRAY[77.46,33.82]::numeric[],
+VALUES ('markha-valley','Markha Valley','India','Ladakh','[77.46,33.82]'::jsonb,
 '{"type":"LineString","coordinates":[[77.46,33.82],[77.5,33.85],[77.55,33.9],[77.6,33.95],[77.65,34.0]]}'::jsonb,
 80,3100,5150,8,'Hard',
 ARRAY['June','July','August','September'],
@@ -395,7 +395,7 @@ ARRAY['pass','peak','river','cultural','desert'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('stok-kangri','Stok Kangri','India','Ladakh',ARRAY[77.62,34.07]::numeric[],
+VALUES ('stok-kangri','Stok Kangri','India','Ladakh','[77.62,34.07]'::jsonb,
 '{"type":"LineString","coordinates":[[77.62,34.07],[77.61,34.1],[77.6,34.13],[77.59,34.17],[77.58,34.19]]}'::jsonb,
 42,3000,6153,6,'Expert',
 ARRAY['July','August','September'],
@@ -412,7 +412,7 @@ ARRAY['peak','glacier','snow','pass'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('chadar','Chadar Trek','India','Ladakh',ARRAY[77.46,33.82]::numeric[],
+VALUES ('chadar','Chadar Trek','India','Ladakh','[77.46,33.82]'::jsonb,
 '{"type":"LineString","coordinates":[[77.46,33.82],[77.38,33.78],[77.3,33.74],[77.22,33.7],[77.14,33.66]]}'::jsonb,
 62,300,3200,9,'Hard',
 ARRAY['January','February'],
@@ -429,7 +429,7 @@ ARRAY['river','glacier','desert','cultural'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('sandakphu-phalut','Sandakphu-Phalut','India','West Bengal',ARRAY[88.08,27.0]::numeric[],
+VALUES ('sandakphu-phalut','Sandakphu-Phalut','India','West Bengal','[88.08,27.0]'::jsonb,
 '{"type":"LineString","coordinates":[[88.08,27.0],[88.0,27.07],[87.95,27.1],[87.9,27.14],[87.84,27.17]]}'::jsonb,
 57,3100,3636,7,'Moderate',
 ARRAY['October','November','April','May'],
@@ -446,7 +446,7 @@ ARRAY['peak','forest','snow','pass'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('dzongri-goechala','Dzongri-Goechala','India','Sikkim',ARRAY[88.23,27.57]::numeric[],
+VALUES ('dzongri-goechala','Dzongri-Goechala','India','Sikkim','[88.23,27.57]'::jsonb,
 '{"type":"LineString","coordinates":[[88.23,27.57],[88.19,27.55],[88.14,27.52],[88.09,27.5],[88.04,27.48]]}'::jsonb,
 90,4300,4940,10,'Hard',
 ARRAY['April','May','October','November'],
@@ -470,7 +470,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('chembra-peak','Chembra Peak','India','Kerala',ARRAY[76.07,11.46]::numeric[],
+VALUES ('chembra-peak','Chembra Peak','India','Kerala','[76.07,11.46]'::jsonb,
 '{"type":"LineString","coordinates":[[76.07,11.46],[76.07,11.49],[76.07,11.52],[76.08,11.55]]}'::jsonb,
 8,700,2100,1,'Moderate',
 ARRAY['October','November','December','January','February','March'],
@@ -487,7 +487,7 @@ ARRAY['peak','lake','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kudremukh','Kudremukh Trek','India','Karnataka',ARRAY[75.14,13.19]::numeric[],
+VALUES ('kudremukh','Kudremukh Trek','India','Karnataka','[75.14,13.19]'::jsonb,
 '{"type":"LineString","coordinates":[[75.14,13.19],[75.14,13.22],[75.13,13.25],[75.12,13.28]]}'::jsonb,
 22,1300,1894,2,'Moderate',
 ARRAY['October','November','December','January','February'],
@@ -504,7 +504,7 @@ ARRAY['peak','forest','river'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('tadiandamol','Tadiandamol','India','Karnataka',ARRAY[75.73,12.42]::numeric[],
+VALUES ('tadiandamol','Tadiandamol','India','Karnataka','[75.73,12.42]'::jsonb,
 '{"type":"LineString","coordinates":[[75.73,12.42],[75.73,12.44],[75.72,12.46],[75.72,12.48]]}'::jsonb,
 10,700,1748,1,'Moderate',
 ARRAY['October','November','December','January','February','March'],
@@ -521,7 +521,7 @@ ARRAY['peak','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kodachadri','Kodachadri','India','Karnataka',ARRAY[74.89,13.84]::numeric[],
+VALUES ('kodachadri','Kodachadri','India','Karnataka','[74.89,13.84]'::jsonb,
 '{"type":"LineString","coordinates":[[74.89,13.84],[74.88,13.87],[74.87,13.9],[74.87,13.93]]}'::jsonb,
 18,1000,1343,2,'Easy',
 ARRAY['October','November','December','January','February'],
@@ -538,7 +538,7 @@ ARRAY['peak','temple','forest','waterfall','cultural'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('harishchandragad','Harishchandragad','India','Maharashtra',ARRAY[73.98,19.39]::numeric[],
+VALUES ('harishchandragad','Harishchandragad','India','Maharashtra','[73.98,19.39]'::jsonb,
 '{"type":"LineString","coordinates":[[73.98,19.39],[73.98,19.42],[73.97,19.45],[73.97,19.48]]}'::jsonb,
 20,1300,1424,2,'Hard',
 ARRAY['October','November','December','January','February'],
@@ -555,7 +555,7 @@ ARRAY['peak','cultural','temple','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kalsubai','Kalsubai Peak','India','Maharashtra',ARRAY[73.72,19.6]::numeric[],
+VALUES ('kalsubai','Kalsubai Peak','India','Maharashtra','[73.72,19.6]'::jsonb,
 '{"type":"LineString","coordinates":[[73.72,19.6],[73.72,19.62],[73.72,19.65],[73.72,19.67]]}'::jsonb,
 8,600,1646,1,'Moderate',
 ARRAY['October','November','December','January','February','March'],
@@ -572,7 +572,7 @@ ARRAY['peak','temple','cultural','beginner-friendly'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('rajmachi','Rajmachi Fort','India','Maharashtra',ARRAY[73.4,18.75]::numeric[],
+VALUES ('rajmachi','Rajmachi Fort','India','Maharashtra','[73.4,18.75]'::jsonb,
 '{"type":"LineString","coordinates":[[73.4,18.75],[73.42,18.77],[73.44,18.79],[73.46,18.82]]}'::jsonb,
 15,800,950,2,'Easy',
 ARRAY['October','November','December','January','February','March','June','July','August','September'],
@@ -589,7 +589,7 @@ ARRAY['cultural','forest','waterfall','beginner-friendly'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('dudhsagar-falls','Dudhsagar Falls Trek','India','Goa / Karnataka border',ARRAY[74.17,15.33]::numeric[],
+VALUES ('dudhsagar-falls','Dudhsagar Falls Trek','India','Goa / Karnataka border','[74.17,15.33]'::jsonb,
 '{"type":"LineString","coordinates":[[74.17,15.33],[74.19,15.35],[74.21,15.37],[74.22,15.38]]}'::jsonb,
 14,600,400,1,'Easy',
 ARRAY['October','November','December','January','February'],
@@ -606,7 +606,7 @@ ARRAY['waterfall','forest','river'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('meesapulimala','Meesapulimala','India','Kerala',ARRAY[77.19,10.1]::numeric[],
+VALUES ('meesapulimala','Meesapulimala','India','Kerala','[77.19,10.1]'::jsonb,
 '{"type":"LineString","coordinates":[[77.19,10.1],[77.18,10.13],[77.17,10.17],[77.17,10.19]]}'::jsonb,
 12,900,2640,2,'Hard',
 ARRAY['October','November','December','January','February'],
@@ -623,7 +623,7 @@ ARRAY['peak','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('anamudi','Anamudi Peak Region','India','Kerala',ARRAY[77.08,10.17]::numeric[],
+VALUES ('anamudi','Anamudi Peak Region','India','Kerala','[77.08,10.17]'::jsonb,
 '{"type":"LineString","coordinates":[[77.08,10.17],[77.07,10.2],[77.06,10.22],[77.06,10.25]]}'::jsonb,
 10,800,2695,1,'Moderate',
 ARRAY['October','November','December','January','February'],
@@ -647,7 +647,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('everest-base-camp','Everest Base Camp','Nepal','Khumbu, Sagarmatha',ARRAY[86.73,27.69]::numeric[],
+VALUES ('everest-base-camp','Everest Base Camp','Nepal','Khumbu, Sagarmatha','[86.73,27.69]'::jsonb,
 '{"type":"LineString","coordinates":[[86.73,27.69],[86.72,27.72],[86.71,27.76],[86.72,27.85],[86.86,27.99]]}'::jsonb,
 130,5080,5364,14,'Hard',
 ARRAY['March','April','May','October','November'],
@@ -664,7 +664,7 @@ ARRAY['peak','glacier','cultural','temple','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('gokyo-lakes','Gokyo Lakes','Nepal','Khumbu',ARRAY[86.73,27.69]::numeric[],
+VALUES ('gokyo-lakes','Gokyo Lakes','Nepal','Khumbu','[86.73,27.69]'::jsonb,
 '{"type":"LineString","coordinates":[[86.73,27.69],[86.71,27.76],[86.68,27.83],[86.68,27.9],[86.68,27.97]]}'::jsonb,
 110,4750,5357,12,'Hard',
 ARRAY['March','April','May','October','November'],
@@ -681,7 +681,7 @@ ARRAY['lake','glacier','peak','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('three-passes','Three Passes Trek','Nepal','Khumbu',ARRAY[86.73,27.69]::numeric[],
+VALUES ('three-passes','Three Passes Trek','Nepal','Khumbu','[86.73,27.69]'::jsonb,
 '{"type":"LineString","coordinates":[[86.73,27.69],[86.72,27.76],[86.86,27.99],[86.75,27.94],[86.68,27.97],[86.6,27.92]]}'::jsonb,
 170,8000,5535,18,'Expert',
 ARRAY['April','May','October','November'],
@@ -698,7 +698,7 @@ ARRAY['pass','glacier','peak','snow','lake'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('annapurna-base-camp','Annapurna Base Camp','Nepal','Annapurna',ARRAY[83.78,28.37]::numeric[],
+VALUES ('annapurna-base-camp','Annapurna Base Camp','Nepal','Annapurna','[83.78,28.37]'::jsonb,
 '{"type":"LineString","coordinates":[[83.78,28.37],[83.76,28.42],[83.74,28.5],[83.74,28.58],[83.88,28.53]]}'::jsonb,
 110,3900,4130,10,'Moderate',
 ARRAY['March','April','May','October','November'],
@@ -715,7 +715,7 @@ ARRAY['peak','glacier','snow','forest'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('annapurna-circuit','Annapurna Circuit','Nepal','Annapurna',ARRAY[84.39,28.23]::numeric[],
+VALUES ('annapurna-circuit','Annapurna Circuit','Nepal','Annapurna','[84.39,28.23]'::jsonb,
 '{"type":"LineString","coordinates":[[84.39,28.23],[84.22,28.35],[83.94,28.68],[83.72,28.82],[83.73,28.78]]}'::jsonb,
 160,6600,5416,15,'Hard',
 ARRAY['March','April','May','October','November'],
@@ -732,7 +732,7 @@ ARRAY['pass','peak','cultural','temple','glacier','desert'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('poon-hill','Poon Hill / Ghorepani','Nepal','Annapurna',ARRAY[83.78,28.37]::numeric[],
+VALUES ('poon-hill','Poon Hill / Ghorepani','Nepal','Annapurna','[83.78,28.37]'::jsonb,
 '{"type":"LineString","coordinates":[[83.78,28.37],[83.76,28.4],[83.7,28.4],[83.75,28.5],[83.78,28.37]]}'::jsonb,
 42,2900,3210,4,'Easy',
 ARRAY['October','November','December','January','February','March','April'],
@@ -749,7 +749,7 @@ ARRAY['peak','forest','beginner-friendly','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('mardi-himal','Mardi Himal Trek','Nepal','Annapurna',ARRAY[83.95,28.26]::numeric[],
+VALUES ('mardi-himal','Mardi Himal Trek','Nepal','Annapurna','[83.95,28.26]'::jsonb,
 '{"type":"LineString","coordinates":[[83.95,28.26],[83.93,28.3],[83.91,28.35],[83.89,28.42],[83.88,28.46]]}'::jsonb,
 35,2800,4500,5,'Moderate',
 ARRAY['October','November','March','April','May'],
@@ -766,7 +766,7 @@ ARRAY['peak','glacier','forest','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('langtang-valley','Langtang Valley','Nepal','Langtang',ARRAY[85.36,28.16]::numeric[],
+VALUES ('langtang-valley','Langtang Valley','Nepal','Langtang','[85.36,28.16]'::jsonb,
 '{"type":"LineString","coordinates":[[85.36,28.16],[85.44,28.21],[85.52,28.25],[85.57,28.29],[85.61,28.22]]}'::jsonb,
 65,3100,3870,7,'Moderate',
 ARRAY['March','April','May','October','November'],
@@ -790,7 +790,7 @@ COMMIT;
 BEGIN;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('gosaikunda','Gosaikunda Lakes','Nepal','Langtang',ARRAY[85.3,28.11]::numeric[],
+VALUES ('gosaikunda','Gosaikunda Lakes','Nepal','Langtang','[85.3,28.11]'::jsonb,
 '{"type":"LineString","coordinates":[[85.3,28.11],[85.32,28.14],[85.34,28.17],[85.36,28.2],[85.38,28.21]]}'::jsonb,
 42,2900,4380,5,'Moderate',
 ARRAY['March','April','May','October','November'],
@@ -807,7 +807,7 @@ ARRAY['lake','cultural','temple','snow','peak'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('manaslu-circuit','Manaslu Circuit','Nepal','Manaslu',ARRAY[84.72,28.43]::numeric[],
+VALUES ('manaslu-circuit','Manaslu Circuit','Nepal','Manaslu','[84.72,28.43]'::jsonb,
 '{"type":"LineString","coordinates":[[84.72,28.43],[84.63,28.56],[84.52,28.63],[84.4,28.75],[84.17,28.75]]}'::jsonb,
 177,7000,5106,14,'Hard',
 ARRAY['March','April','May','September','October','November'],
@@ -824,7 +824,7 @@ ARRAY['pass','peak','glacier','cultural','lake','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('tsum-valley','Tsum Valley','Nepal','Manaslu / Gorkha',ARRAY[84.72,28.43]::numeric[],
+VALUES ('tsum-valley','Tsum Valley','Nepal','Manaslu / Gorkha','[84.72,28.43]'::jsonb,
 '{"type":"LineString","coordinates":[[84.72,28.43],[84.65,28.5],[84.6,28.6],[84.55,28.72],[84.5,28.83]]}'::jsonb,
 150,5500,3700,16,'Moderate',
 ARRAY['March','April','May','September','October','November'],
@@ -841,7 +841,7 @@ ARRAY['cultural','temple','forest','river','glacier'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('upper-mustang','Upper Mustang','Nepal','Mustang',ARRAY[83.73,28.78]::numeric[],
+VALUES ('upper-mustang','Upper Mustang','Nepal','Mustang','[83.73,28.78]'::jsonb,
 '{"type":"LineString","coordinates":[[83.73,28.78],[83.72,28.9],[83.72,29.0],[83.73,29.1],[83.75,29.18]]}'::jsonb,
 190,4000,3840,14,'Moderate',
 ARRAY['March','April','May','June','July','August','September','October'],
@@ -858,7 +858,7 @@ ARRAY['cultural','desert','temple','pass'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('kanchenjunga-base-camp','Kanchenjunga Base Camp','Nepal','Taplejung',ARRAY[87.67,27.35]::numeric[],
+VALUES ('kanchenjunga-base-camp','Kanchenjunga Base Camp','Nepal','Taplejung','[87.67,27.35]'::jsonb,
 '{"type":"LineString","coordinates":[[87.67,27.35],[87.73,27.5],[87.79,27.65],[87.83,27.78],[87.87,27.9]]}'::jsonb,
 200,6300,5143,18,'Expert',
 ARRAY['March','April','May','October','November'],
@@ -875,7 +875,7 @@ ARRAY['peak','glacier','snow','pass','lake'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('upper-dolpo','Upper Dolpo','Nepal','Dolpo',ARRAY[82.95,29.0]::numeric[],
+VALUES ('upper-dolpo','Upper Dolpo','Nepal','Dolpo','[82.95,29.0]'::jsonb,
 '{"type":"LineString","coordinates":[[82.95,29.0],[83.0,29.06],[83.08,29.12],[83.15,29.2],[83.22,29.3]]}'::jsonb,
 180,7000,5190,20,'Expert',
 ARRAY['June','July','August','September'],
@@ -892,7 +892,7 @@ ARRAY['lake','glacier','pass','cultural','temple','desert','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('rara-lake','Rara Lake','Nepal','Mugu',ARRAY[82.18,29.27]::numeric[],
+VALUES ('rara-lake','Rara Lake','Nepal','Mugu','[82.18,29.27]'::jsonb,
 '{"type":"LineString","coordinates":[[82.18,29.27],[82.12,29.33],[82.07,29.4],[82.01,29.5],[82.08,29.52]]}'::jsonb,
 112,2800,2990,7,'Moderate',
 ARRAY['March','April','May','October','November'],
@@ -909,7 +909,7 @@ ARRAY['lake','forest','snow'],
 ) ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO trails (slug,name,country,region,start_coords,route,distance_km,elevation_gain_m,max_altitude_m,duration_days,difficulty,best_months,permit_info,nearest_town,how_to_reach,safety_notes,highlights,tags,description,data_source,waypoints,itinerary)
-VALUES ('khopra-danda','Khopra Danda','Nepal','Annapurna',ARRAY[83.78,28.37]::numeric[],
+VALUES ('khopra-danda','Khopra Danda','Nepal','Annapurna','[83.78,28.37]'::jsonb,
 '{"type":"LineString","coordinates":[[83.78,28.37],[83.74,28.4],[83.72,28.36],[83.69,28.32],[83.68,28.28]]}'::jsonb,
 55,3400,3660,6,'Moderate',
 ARRAY['October','November','March','April','May'],
