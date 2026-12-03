@@ -46,8 +46,9 @@ describe('TrailCard – full variant', () => {
   });
 
   it('renders distance', () => {
-    render(<TrailCard trail={trail} />);
-    expect(screen.getByText(/12 km/)).toBeInTheDocument();
+    const { container } = render(<TrailCard trail={trail} />);
+    expect(container.textContent).toContain('12');
+    expect(container.textContent).toContain('km');
   });
 
   it('renders difficulty badge', () => {

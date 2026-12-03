@@ -97,7 +97,7 @@ function LoginForm() {
       const { error } = await supabase!.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+          redirectTo: `${window.location.origin}/api/auth/callback`,
         },
       })
       if (error) {
@@ -221,7 +221,7 @@ function LoginForm() {
 
       <p className="mt-6 text-center text-sm text-stone-500 dark:text-stone-400">
         No account?{' '}
-        <Link href="/auth/register" className="text-green-700 dark:text-green-400 font-medium hover:underline">
+        <Link href="/register" className="text-green-700 dark:text-green-400 font-medium hover:underline">
           Sign up
         </Link>
       </p>

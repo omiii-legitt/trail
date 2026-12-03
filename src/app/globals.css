@@ -43,11 +43,25 @@
 :root {
   --background: #f8f9fa;
   --foreground: #0d2419;
+  --card: #ffffff;
+  --card-fg: #1a2e1a;
+  --border: #e5e7eb;
+  --muted: #6b7280;
+  --sidebar: #f3f4f6;
+  --accent: #166534;
+  --accent-fg: #ffffff;
 }
 
 .dark {
   --background: #0a1a0f;
-  --foreground: #f8f9fa;
+  --foreground: #e8f5e9;
+  --card: #0f2318;
+  --card-fg: #e8f5e9;
+  --border: #1a3d2b;
+  --muted: #9ca3af;
+  --sidebar: #0d1f14;
+  --accent: #4ade80;
+  --accent-fg: #0a1a0f;
 }
 
 /* ─────────────────────────────────────────────
@@ -88,4 +102,23 @@
     outline: 2px solid var(--color-forest-500);
     outline-offset: 2px;
   }
+}
+
+/* ─────────────────────────────────────────────
+   Thin scrollbars
+───────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 3px;
 }

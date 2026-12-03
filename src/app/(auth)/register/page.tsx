@@ -92,7 +92,7 @@ export default function RegisterPage() {
         <h1 className="text-2xl font-bold text-stone-900 dark:text-white mb-4">Check your email</h1>
         <p className="text-stone-600 dark:text-stone-300 text-sm mb-6">
           We sent a confirmation link to <strong>{fields.email}</strong>. Click it to activate your account, then{' '}
-          <Link href="/auth/login" className="text-green-700 dark:text-green-400 hover:underline">sign in</Link>.
+          <Link href="/login" className="text-green-700 dark:text-green-400 hover:underline">sign in</Link>.
         </p>
       </div>
     )
@@ -153,7 +153,7 @@ export default function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-stone-500 dark:text-stone-400">
         Already have an account?{' '}
-        <Link href="/auth/login" className="text-green-700 dark:text-green-400 font-medium hover:underline">
+        <Link href="/login" className="text-green-700 dark:text-green-400 font-medium hover:underline">
           Sign in
         </Link>
       </p>

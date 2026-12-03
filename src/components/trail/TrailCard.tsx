@@ -1,19 +1,27 @@
 import React from 'react';
 import Link from 'next/link';
+import { Ruler, TrendingUp, Clock, MapPin } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 
-const DIFFICULTY_COLORS: Record<Difficulty, string> = {
-  Easy: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-  Moderate: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200',
-  Hard: 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200',
-  Expert: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
+const DIFFICULTY_BADGE: Record<Difficulty, string> = {
+  Easy:     'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300',
+  Moderate: 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  Hard:     'bg-orange-50 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  Expert:   'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300',
 };
 
 const DIFFICULTY_DOT: Record<Difficulty, string> = {
-  Easy: 'bg-green-500',
-  Moderate: 'bg-yellow-500',
-  Hard: 'bg-orange-500',
-  Expert: 'bg-red-500',
+  Easy:     'bg-green-500',
+  Moderate: 'bg-amber-500',
+  Hard:     'bg-orange-500',
+  Expert:   'bg-red-500',
+};
+
+const DIFFICULTY_BAR: Record<Difficulty, string> = {
+  Easy:     'bg-green-400',
+  Moderate: 'bg-amber-400',
+  Hard:     'bg-orange-400',
+  Expert:   'bg-red-400',
 };
 
 interface TrailCardProps {
@@ -23,12 +31,7 @@ interface TrailCardProps {
   onClick?: () => void;
 }
 
-export default function TrailCard({
-  trail,
-  variant = 'full',
-  selected = false,
-  onClick,
-}: TrailCardProps) {
+export default function TrailCard({ trail, variant = 'full', selected = false, onClick }: TrailCardProps) {
   const topTags = trail.tags.slice(0, 3);
 
   if (variant === 'compact') {
@@ -38,52 +41,55 @@ export default function TrailCard({
         role={onClick ? 'button' : undefined}
         tabIndex={onClick ? 0 : undefined}
         onKeyDown={onClick ? (e) => e.key === 'Enter' && onClick() : undefined}
-        className={`flex items-start gap-3 p-3 rounded-lg cursor-pointer transition-colors border ${
+        className={`flex items-start gap-3 p-3 rounded-xl cursor-pointer transition-all border ${
           selected
-            ? 'bg-green-50 dark:bg-green-950 border-green-500 dark:border-green-600'
-            : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-green-400 dark:hover:border-green-600'
+            ? 'bg-[var(--sidebar)] border-forest-500 ring-2 ring-forest-500/30'
+            : 'bg-[var(--card)] border-[var(--border)] hover:border-forest-400 hover:shadow-sm'
         }`}
         aria-current={selected ? 'true' : undefined}
       >
         {/* Difficulty dot */}
-        <span
-          className={`mt-1 flex-shrink-0 w-3 h-3 rounded-full ${DIFFICULTY_DOT[trail.difficulty]}`}
-          aria-label={`${trail.difficulty} difficulty`}
-        />
+        <span className={`mt-1.5 flex-shrink-0 w-2.5 h-2.5 rounded-full ${DIFFICULTY_DOT[trail.difficulty]}`}
+          aria-label={`${trail.difficulty} difficulty`} />
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start justify-between gap-2 mb-0.5">
             <Link
               href={`/trails/${trail.slug}`}
-              className="font-semibold text-gray-900 dark:text-gray-100 text-sm leading-tight hover:text-green-700 dark:hover:text-green-400 transition-colors truncate"
-              onClick={(e) => e.stopPropagation()}
+              className="font-semibold text-[var(--card-fg)] text-sm leading-tight hover:text-forest-600 dark:hover:text-forest-400 transition-colors truncate"
+              onClick={e => e.stopPropagation()}
             >
               {trail.name}
             </Link>
-            <span
-              className={`flex-shrink-0 text-xs font-medium px-1.5 py-0.5 rounded ${DIFFICULTY_COLORS[trail.difficulty]}`}
-            >
+            <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${DIFFICULTY_BADGE[trail.difficulty]}`}>
               {trail.difficulty}
             </span>
           </div>
 
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">
+          <p className="text-xs text-[var(--muted)] mt-0.5 truncate flex items-center gap-1">
+            <MapPin className="w-3 h-3 inline flex-shrink-0" />
             {trail.region}, {trail.country}
           </p>
 
-          <div className="flex items-center gap-3 mt-1.5 text-xs text-gray-600 dark:text-gray-300">
-            <span title="Distance">📏 {trail.distanceKm} km</span>
-            <span title="Elevation gain">⬆️ {trail.elevationGainM.toLocaleString()} m</span>
-            <span title="Duration">🗓 {trail.durationDays}d</span>
+          <div className="flex items-center gap-3 mt-2 text-xs text-[var(--muted)]">
+            <span className="flex items-center gap-1">
+              <Ruler className="w-3 h-3" />
+              {trail.distanceKm} km
+            </span>
+            <span className="flex items-center gap-1">
+              <TrendingUp className="w-3 h-3" />
+              {trail.elevationGainM.toLocaleString()} m
+            </span>
+            <span className="flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              {trail.durationDays}d
+            </span>
           </div>
 
           {topTags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-1.5">
-              {topTags.map((tag) => (
-                <span
-                  key={tag}
-                  className="text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded"
-                >
+            <div className="flex flex-wrap gap-1 mt-2">
+              {topTags.map(tag => (
+                <span key={tag} className="text-xs px-2 py-0.5 bg-[var(--border)] text-[var(--muted)] rounded-full">
                   {tag}
                 </span>
               ))}
@@ -98,59 +104,47 @@ export default function TrailCard({
   return (
     <Link
       href={`/trails/${trail.slug}`}
-      className={`block rounded-xl overflow-hidden border transition-all hover:shadow-lg ${
+      className={`block rounded-xl overflow-hidden border transition-all hover:shadow-md ${
         selected
-          ? 'border-green-500 dark:border-green-600 shadow-md'
-          : 'border-gray-200 dark:border-gray-700 hover:border-green-400 dark:hover:border-green-500'
-      } bg-white dark:bg-gray-800`}
+          ? 'border-forest-500 shadow-sm ring-2 ring-forest-500/30'
+          : 'border-[var(--border)] hover:border-forest-400'
+      } bg-[var(--card)]`}
     >
-      {/* Header band */}
-      <div className={`h-1.5 ${DIFFICULTY_DOT[trail.difficulty]}`} />
+      {/* Top colour bar */}
+      <div className={`h-1 ${DIFFICULTY_BAR[trail.difficulty]}`} />
 
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-1">
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100 leading-tight">
-            {trail.name}
-          </h3>
-          <span
-            className={`flex-shrink-0 text-xs font-medium px-2 py-1 rounded-full ${DIFFICULTY_COLORS[trail.difficulty]}`}
-          >
+          <h3 className="font-semibold text-[var(--card-fg)] leading-snug">{trail.name}</h3>
+          <span className={`flex-shrink-0 text-xs font-medium px-2.5 py-1 rounded-full ${DIFFICULTY_BADGE[trail.difficulty]}`}>
             {trail.difficulty}
           </span>
         </div>
 
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+        <p className="text-sm text-[var(--muted)] mb-3 flex items-center gap-1">
+          <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
           {trail.region}, {trail.country}
         </p>
 
-        <div className="grid grid-cols-3 gap-2 text-sm mb-3">
-          <div className="text-center p-1.5 bg-gray-50 dark:bg-gray-700 rounded">
-            <div className="font-semibold text-gray-900 dark:text-gray-100">
-              {trail.distanceKm} km
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Distance</div>
-          </div>
-          <div className="text-center p-1.5 bg-gray-50 dark:bg-gray-700 rounded">
-            <div className="font-semibold text-gray-900 dark:text-gray-100">
-              {trail.elevationGainM.toLocaleString()} m
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Elevation</div>
-          </div>
-          <div className="text-center p-1.5 bg-gray-50 dark:bg-gray-700 rounded">
-            <div className="font-semibold text-gray-900 dark:text-gray-100">
-              {trail.durationDays}d
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">Duration</div>
-          </div>
+        <div className="flex items-center gap-4 text-sm text-[var(--muted)] mb-3">
+          <span className="flex items-center gap-1.5">
+            <Ruler className="w-4 h-4 text-forest-500" />
+            <span className="font-medium text-[var(--card-fg)]">{trail.distanceKm}</span> km
+          </span>
+          <span className="flex items-center gap-1.5">
+            <TrendingUp className="w-4 h-4 text-forest-500" />
+            <span className="font-medium text-[var(--card-fg)]">{trail.elevationGainM.toLocaleString()}</span> m
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Clock className="w-4 h-4 text-forest-500" />
+            <span className="font-medium text-[var(--card-fg)]">{trail.durationDays}</span>d
+          </span>
         </div>
 
         {topTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {topTags.map((tag) => (
-              <span
-                key={tag}
-                className="text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full"
-              >
+            {topTags.map(tag => (
+              <span key={tag} className="text-xs px-2 py-0.5 bg-[var(--border)] text-[var(--muted)] rounded-full">
                 {tag}
               </span>
             ))}

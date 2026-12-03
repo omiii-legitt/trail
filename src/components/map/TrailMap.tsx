@@ -11,6 +11,7 @@ import type {
   RasterSourceSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { RotateCcw, LocateFixed, Maximize2, Mountain, Layers } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { useToast } from '@/components/ui/Toast';
 
@@ -785,42 +786,31 @@ export default function TrailMap({
         <>
           {/* Custom controls – top-left */}
           <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
-            <button
-              onClick={handleResetView}
-              title="Reset to India-Nepal view"
-              aria-label="Reset map view to India and Nepal"
-              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              🏔️ Reset
-            </button>
-            <button
-              onClick={handleNearMe}
-              title="Zoom to my location"
-              aria-label="Zoom to my location"
-              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              📍 Near me
-            </button>
-            <button
-              onClick={handleFitToTrails}
-              title="Fit all trail pins"
-              aria-label="Fit map to all visible trail pins"
-              className="bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            >
-              📌 Fit trails
-            </button>
-            <button
-              onClick={handleTerrain3dToggle}
-              title="Toggle 3D terrain"
-              aria-label={terrain3d ? 'Disable 3D terrain' : 'Enable 3D terrain'}
-              className={`bg-white dark:bg-gray-800 shadow rounded px-2 py-1 text-xs font-medium transition-colors ${
-                terrain3d
-                  ? 'text-blue-600 ring-1 ring-blue-500'
-                  : 'text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700'
-              }`}
-            >
-              🏔 3D
-            </button>
+            {[
+              { icon: <RotateCcw className="w-4 h-4" />, label: 'Reset to India-Nepal view', onClick: handleResetView },
+              { icon: <LocateFixed className="w-4 h-4" />, label: 'Zoom to my location', onClick: handleNearMe },
+              { icon: <Maximize2 className="w-4 h-4" />, label: 'Fit all visible trails', onClick: handleFitToTrails },
+              {
+                icon: <Mountain className="w-4 h-4" />,
+                label: terrain3d ? 'Disable 3D terrain' : 'Enable 3D terrain',
+                onClick: handleTerrain3dToggle,
+                active: terrain3d,
+              },
+            ].map(({ icon, label, onClick, active }) => (
+              <button
+                key={label}
+                onClick={onClick}
+                title={label}
+                aria-label={label}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg border shadow-sm transition-colors ${
+                  active
+                    ? 'bg-forest-600 border-forest-700 text-white'
+                    : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)] hover:border-forest-400'
+                }`}
+              >
+                {icon}
+              </button>
+            ))}
           </div>
 
           {/* Layer switcher – top-right below navigation */}
@@ -830,32 +820,18 @@ export default function TrailMap({
                 onClick={() => setLayerSwitcherOpen((o) => !o)}
                 aria-label={layerSwitcherOpen ? 'Close layer switcher' : 'Open layer switcher'}
                 aria-expanded={layerSwitcherOpen}
-                className="bg-white dark:bg-gray-800 shadow rounded p-1.5 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="w-9 h-9 flex items-center justify-center bg-[var(--card)] border border-[var(--border)] shadow-sm rounded-lg text-[var(--muted)] hover:text-[var(--foreground)] hover:border-forest-400 transition-colors"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                  />
-                </svg>
+                <Layers className="w-4 h-4" />
               </button>
 
               {layerSwitcherOpen && (
                 <div
-                  className="absolute right-0 top-9 bg-white dark:bg-gray-800 shadow-lg rounded-lg p-3 w-52 text-sm"
+                  className="absolute right-0 top-9 bg-[var(--card)] border border-[var(--border)] shadow-lg rounded-xl p-3 w-52 text-sm"
                   role="dialog"
                   aria-label="Map layer switcher"
                 >
-                  <p className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  <p className="font-semibold text-[var(--card-fg)] mb-2">
                     Base layer
                   </p>
                   {(
@@ -867,7 +843,7 @@ export default function TrailMap({
                   ).map(({ id, label }) => (
                     <label
                       key={id}
-                      className="flex items-center gap-2 py-1 cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      className="flex items-center gap-2 py-1 cursor-pointer text-[var(--muted)] hover:text-[var(--card-fg)]"
                     >
                       <input
                         type="radio"
@@ -882,8 +858,8 @@ export default function TrailMap({
                     </label>
                   ))}
 
-                  <hr className="my-2 border-gray-200 dark:border-gray-600" />
-                  <p className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  <hr className="my-2 border-[var(--border)]" />
+                  <p className="font-semibold text-[var(--card-fg)] mb-2">
                     Overlays
                   </p>
 
@@ -895,7 +871,7 @@ export default function TrailMap({
                   ).map(({ key, label }) => (
                     <label
                       key={key}
-                      className="flex items-center gap-2 py-1 cursor-pointer text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                      className="flex items-center gap-2 py-1 cursor-pointer text-[var(--muted)] hover:text-[var(--card-fg)]"
                     >
                       <input
                         type="checkbox"
@@ -915,7 +891,7 @@ export default function TrailMap({
           )}
 
           {/* Difficulty legend */}
-          <div className="absolute bottom-8 left-2 z-10 bg-white dark:bg-gray-800 shadow rounded-lg px-2 py-1.5 text-xs space-y-0.5">
+          <div className="absolute bottom-16 left-2 z-10 bg-[var(--card)] border border-[var(--border)] shadow-sm rounded-lg px-2 py-1.5 text-xs space-y-0.5">
             {(Object.entries(DIFFICULTY_COLORS) as [Difficulty, string][]).map(
               ([diff, color]) => (
                 <div key={diff} className="flex items-center gap-1.5">
@@ -924,7 +900,7 @@ export default function TrailMap({
                     style={{ backgroundColor: color }}
                     aria-hidden="true"
                   />
-                  <span className="text-gray-600 dark:text-gray-300">{diff}</span>
+                  <span className="text-[var(--muted)]">{diff}</span>
                 </div>
               )
             )}

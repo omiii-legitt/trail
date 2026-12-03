@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
     setLoading(true)
     try {
       const { error } = await supabase!.auth.resetPasswordForEmail(result.data.email, {
-        redirectTo: `${window.location.origin}/auth/reset-password`,
+        redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
       })
       if (error) {
         setAuthError(error.message)
@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
           If <strong>{email}</strong> is registered, you will receive a reset link shortly.
         </p>
         <Link
-          href="/auth/login"
+          href="/login"
           className="mt-6 inline-block text-sm text-green-700 dark:text-green-400 hover:underline"
         >
           Back to sign in
@@ -118,7 +118,7 @@ export default function ForgotPasswordPage() {
       </form>
 
       <p className="mt-6 text-center text-sm text-stone-500 dark:text-stone-400">
-        <Link href="/auth/login" className="text-green-700 dark:text-green-400 hover:underline">
+        <Link href="/login" className="text-green-700 dark:text-green-400 hover:underline">
           Back to sign in
         </Link>
       </p>
