@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, {
   useCallback,
@@ -9,7 +9,7 @@ import React, {
   useTransition,
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Search, X, SlidersHorizontal, Mountain } from 'lucide-react';
 import type { Trail, Difficulty, TrailTag } from '@/types/trail';
 import {
   filterTrails,
@@ -18,6 +18,7 @@ import {
   type TrailFilters,
   type SortKey,
 } from '@/lib/filters';
+import { createSearchIndex, searchTrails } from '@/lib/search';
 import TrailCard from '@/components/trail/TrailCard';
 import { TrailMap } from '@/components/map';
 
@@ -62,7 +63,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// URL ↔ state helpers
+// URL Ã¢â€ â€ state helpers
 // ---------------------------------------------------------------------------
 
 function readFiltersFromParams(params: URLSearchParams): TrailFilters {
@@ -195,14 +196,24 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   const [selectedSlug, setSelectedSlug] = useState<string | undefined>(undefined);
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [isLoading, setIsLoading] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  // Computed filtered + sorted trails
+  // Build search index once
+  const searchIndex = useMemo(() => createSearchIndex(trails), [trails]);
+  const searchResultSlugs = useMemo(() => {
+    if (searchQuery.trim().length < 2) return null;
+    return new Set(searchTrails(searchIndex, searchQuery.trim()).map((t) => t.slug));
+  }, [searchIndex, searchQuery]);
+
+  // Computed filtered + sorted trails (search-aware)
   const filteredTrails = useMemo(() => {
     const filtered = filterTrails(trails, filters);
-    return sortTrails(filtered, sort);
-  }, [trails, filters, sort]);
+    const searched = searchResultSlugs ? filtered.filter((t) => searchResultSlugs.has(t.slug)) : filtered;
+    return sortTrails(searched, sort);
+  }, [trails, filters, sort, searchResultSlugs]);
 
   // Regions derived from all trails
   const regions = useMemo(() => getRegions(trails), [trails]);
@@ -228,7 +239,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     return () => clearTimeout(t);
   }, []);
 
-  // Sync filters → URL
+  // Sync filters Ã¢â€ â€™ URL
   useEffect(() => {
     const params = writeFiltersToParams(filters, sort);
     const qs = params.toString();
@@ -361,11 +372,14 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
           aria-label="Filter by region"
         >
           <option value="">All regions</option>
-          {regions.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
+          {regions.map((r) => {
+            const count = trails.filter((t) => t.region === r).length;
+            return (
+              <option key={r} value={r}>
+                {r} ({count})
+              </option>
+            );
+          })}
         </select>
       </FilterSection>
 
@@ -505,70 +519,6 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     </aside>
   );
 
-  // ---- trail list ----
-
-  const trailList = (
-    <div className="flex flex-col h-full overflow-hidden">
-      {/* Sort bar */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] flex-shrink-0">
-        <span className="text-xs text-[var(--muted)]">
-          {filteredTrails.length} trail{filteredTrails.length !== 1 ? 's' : ''}
-        </span>
-        <div className="flex items-center gap-2">
-          <label htmlFor="sort-select" className="text-xs text-[var(--muted)]">Sort:</label>
-          <select
-            id="sort-select"
-            value={sort}
-            onChange={e => setSort(e.target.value as SortKey)}
-            className="text-xs py-1 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-forest-500"
-          >
-            {SORT_OPTIONS.map(opt => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Scrollable list */}
-      <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-1.5">
-        {isLoading ? (
-          Array.from({ length: 8 }).map((_, i) => <TrailCardSkeleton key={i} />)
-        ) : filteredTrails.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-            <div className="w-12 h-12 rounded-full bg-[var(--border)] flex items-center justify-center mb-3">
-              <svg className="w-6 h-6 text-[var(--muted)]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15.182 16.318A4.486 4.486 0 0012.016 15a4.486 4.486 0 00-3.198 1.318M21 12a9 9 0 11-18 0 9 9 0 0118 0zM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75zm-.375 0h.008v.015h-.008V9.75zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75zm-.375 0h.008v.015h-.008V9.75z" /></svg>
-            </div>
-            <p className="font-semibold text-[var(--foreground)] mb-1">No trails found</p>
-            <p className="text-sm text-[var(--muted)] mb-4">Try adjusting your filters</p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-sm px-4 py-2 bg-forest-600 hover:bg-forest-700 text-white rounded-lg transition-colors"
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          filteredTrails.map((trail) => (
-            <div
-              key={trail.slug}
-              ref={(el) => {
-                if (el) cardRefs.current.set(trail.slug, el);
-                else cardRefs.current.delete(trail.slug);
-              }}
-            >
-              <TrailCard
-                trail={trail}
-                variant="compact"
-                selected={selectedSlug === trail.slug}
-                onClick={() => handleTrailSelect(trail.slug)}
-              />
-            </div>
-          ))
-        )}
-      </div>
-    </div>
-  );
 
   // ---- render ----
 
@@ -580,96 +530,191 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
           {filteredTrails.length} trails
         </span>
         <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setMobileView('list')}
-            className={`relative text-xs px-4 py-1.5 rounded-lg transition-colors ${
-              mobileView === 'list' ? 'bg-forest-600 text-white' : 'bg-[var(--sidebar)] text-[var(--muted)]'
-            }`}
-            aria-pressed={mobileView === 'list'}
-          >
+          <button type="button" onClick={() => setMobileView('list')}
+            className={`relative text-xs px-4 py-1.5 rounded-lg transition-colors ${mobileView === 'list' ? 'bg-forest-600 text-white' : 'bg-[var(--sidebar)] text-[var(--muted)]'}`}
+            aria-pressed={mobileView === 'list'}>
             List
             {activeFilterCount > 0 && mobileView !== 'list' && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-forest-500 text-white text-xs rounded-full flex items-center justify-center">
-                {activeFilterCount}
-              </span>
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-forest-500 text-white text-xs rounded-full flex items-center justify-center">{activeFilterCount}</span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setMobileView('map')}
-            className={`text-xs px-4 py-1.5 rounded-lg transition-colors ${
-              mobileView === 'map' ? 'bg-forest-600 text-white' : 'bg-[var(--sidebar)] text-[var(--muted)]'
-            }`}
-            aria-pressed={mobileView === 'map'}
-          >
+          <button type="button" onClick={() => setMobileView('map')}
+            className={`text-xs px-4 py-1.5 rounded-lg transition-colors ${mobileView === 'map' ? 'bg-forest-600 text-white' : 'bg-[var(--sidebar)] text-[var(--muted)]'}`}
+            aria-pressed={mobileView === 'map'}>
             Map
+          </button>
+          <button type="button" onClick={() => setFiltersOpen(true)}
+            className="ml-1 relative text-xs px-4 py-1.5 rounded-lg bg-[var(--sidebar)] text-[var(--muted)] border border-[var(--border)]"
+            aria-label="Open filters">
+            <SlidersHorizontal className="w-4 h-4 inline" />
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-forest-500 text-white text-xs rounded-full flex items-center justify-center">{activeFilterCount}</span>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Body */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Desktop: sidebar + list + map */}
-        <div className="hidden lg:flex flex-1 overflow-hidden">
-          {/* Filter sidebar */}
-          <div className="w-64 flex-shrink-0 overflow-y-auto border-r border-[var(--border)]">
-            {filterSidebar}
-          </div>
-          {/* Trail list */}
-          <div className="w-80 flex-shrink-0 border-r border-[var(--border)]">
-            {trailList}
-          </div>
-          {/* Map panel */}
-          <div className="flex-1 relative">
-            <TrailMap
-              trails={filteredTrails}
-              selectedTrailSlug={selectedSlug}
-              onTrailSelect={handleTrailSelect}
-              height="100%"
-              className="absolute inset-0"
-              fitBoundsOnTrailsChange={true}
+        {/* LEFT PANE: search + quick chips + sort + list (desktop & mobile list) */}
+        <div className={`${mobileView === 'list' ? 'flex' : 'hidden lg:flex'} flex-col w-full lg:w-[440px] lg:flex-shrink-0 border-r border-[var(--border)] bg-[var(--card)]`}>
+          {/* Search input */}
+          <div className="relative p-3 border-b border-[var(--border)]">
+            <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)] pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search trails, regions, tagsâ€¦"
+              aria-label="Search trails"
+              className="w-full pl-10 pr-9 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--sidebar)] text-[var(--foreground)] placeholder-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-forest-500"
             />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search"
+                className="absolute right-6 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Quick-filter chips: difficulty pills + Filters button */}
+          <div className="flex items-center gap-1.5 px-3 py-2 border-b border-[var(--border)] overflow-x-auto">
+            {DIFFICULTIES.map((d) => {
+              const checked = (filters.difficulty ?? []).includes(d);
+              const pill: Record<string, string> = {
+                Easy: checked ? 'bg-green-600 text-white border-green-600' : 'border-green-300 text-green-700 dark:border-green-800 dark:text-green-400',
+                Moderate: checked ? 'bg-amber-500 text-white border-amber-500' : 'border-amber-300 text-amber-700 dark:border-amber-800 dark:text-amber-400',
+                Hard: checked ? 'bg-orange-500 text-white border-orange-500' : 'border-orange-300 text-orange-700 dark:border-orange-800 dark:text-orange-400',
+                Expert: checked ? 'bg-red-600 text-white border-red-600' : 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-400',
+              };
+              return (
+                <button key={d} type="button" onClick={() => toggleDifficulty(d)} aria-pressed={checked}
+                  className={`flex-shrink-0 text-xs font-medium px-3 py-1 rounded-full border transition-all ${pill[d]}`}>
+                  {d}
+                </button>
+              );
+            })}
+            <span className="flex-1" />
+            <button type="button" onClick={() => setFiltersOpen(true)}
+              className="relative flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1 rounded-full border border-[var(--border)] text-[var(--muted)] hover:border-forest-400 hover:text-[var(--foreground)]"
+              aria-label="Open full filters">
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Filters
+              {activeFilterCount > 0 && (
+                <span className="w-4 h-4 bg-forest-500 text-white text-[10px] rounded-full flex items-center justify-center">{activeFilterCount}</span>
+              )}
+            </button>
+          </div>
+
+          {/* Active filter chips (dismissible) */}
+          {activeFilterCount > 0 && (
+            <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)]">
+              {(filters.difficulty ?? []).map((d) => (
+                <button key={d} type="button" onClick={() => toggleDifficulty(d)}
+                  className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-forest-600 text-white">
+                  {d} <X className="w-3 h-3" />
+                </button>
+              ))}
+              {filters.country && (
+                <button type="button" onClick={() => setFilters((p) => ({ ...p, country: '' }))}
+                  className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-forest-600 text-white">
+                  {filters.country} <X className="w-3 h-3" />
+                </button>
+              )}
+              <button type="button" onClick={resetFilters}
+                className="text-xs text-[var(--muted)] underline hover:text-[var(--foreground)]">
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {/* Results + sort bar */}
+          <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] flex-shrink-0">
+            <span className="text-xs text-[var(--muted)]">
+              {filteredTrails.length} trail{filteredTrails.length !== 1 ? 's' : ''}
+            </span>
+            <div className="flex items-center gap-2">
+              <label htmlFor="sort-select" className="text-xs text-[var(--muted)]">Sort:</label>
+              <select id="sort-select" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}
+                className="text-xs py-1 px-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-forest-500">
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Trail list (own thin scrollbar) */}
+          <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-1.5">
+            {isLoading ? (
+              Array.from({ length: 8 }).map((_, i) => <TrailCardSkeleton key={i} />)
+            ) : filteredTrails.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center px-4">
+                <div className="w-12 h-12 rounded-full bg-[var(--border)] flex items-center justify-center mb-3">
+                  <Mountain className="w-6 h-6 text-[var(--muted)]" />
+                </div>
+                <p className="font-semibold text-[var(--foreground)] mb-1">No trails found</p>
+                <p className="text-sm text-[var(--muted)] mb-4">Try adjusting your filters</p>
+                <button type="button" onClick={resetFilters}
+                  className="text-sm px-4 py-2 bg-forest-600 hover:bg-forest-700 text-white rounded-lg transition-colors">
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              filteredTrails.map((trail) => (
+                <div key={trail.slug}
+                  ref={(el) => {
+                    if (el) cardRefs.current.set(trail.slug, el);
+                    else cardRefs.current.delete(trail.slug);
+                  }}>
+                  <TrailCard trail={trail} variant="compact" selected={selectedSlug === trail.slug}
+                    onClick={() => handleTrailSelect(trail.slug)} />
+                </div>
+              ))
+            )}
           </div>
         </div>
 
-        {/* Mobile: tab-driven view */}
-        <div className="flex lg:hidden flex-1 flex-col overflow-hidden">
-          {mobileView === 'list' ? (
-            <div className="flex flex-col flex-1 overflow-hidden">
-              <details className="border-b border-[var(--border)] flex-shrink-0">
-                <summary className="px-4 py-2 text-sm font-semibold text-[var(--foreground)] cursor-pointer list-none flex items-center justify-between">
-                  <span>
-                    Filters
-                    {activeFilterCount > 0 && (
-                      <span className="ml-2 inline-flex items-center justify-center w-5 h-5 bg-forest-600 text-white text-xs rounded-full">
-                        {activeFilterCount}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs text-[var(--muted)]">?</span>
-                </summary>
-                <div className="max-h-80 overflow-y-auto">{filterSidebar}</div>
-              </details>
-              <div className="flex-1 overflow-hidden">{trailList}</div>
-            </div>
-          ) : (
-            <div className="flex-1 relative">
-              <TrailMap
-                trails={filteredTrails}
-                selectedTrailSlug={selectedSlug}
-                onTrailSelect={(slug) => {
-                  handleTrailSelect(slug);
-                  setMobileView('list');
-                }}
-                height="100%"
-                className="absolute inset-0"
-                fitBoundsOnTrailsChange={true}
-              />
-            </div>
-          )}
+        {/* RIGHT PANE: map fills remaining space (desktop & mobile map) */}
+        <div className={`${mobileView === 'map' ? 'flex' : 'hidden lg:flex'} flex-1 relative`}>
+          <TrailMap
+            trails={filteredTrails}
+            selectedTrailSlug={selectedSlug}
+            onTrailSelect={handleTrailSelect}
+            height="100%"
+            className="absolute inset-0"
+            fitBoundsOnTrailsChange={true}
+          />
         </div>
       </div>
+
+      {/* FULL FILTERS SLIDE-OVER (desktop popover style, mobile drawer) */}
+      {filtersOpen && (
+        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Trail filters"
+          onClick={(e) => { if (e.target === e.currentTarget) setFiltersOpen(false); }}>
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+          <div className="relative ml-auto h-full w-full max-w-sm bg-[var(--card)] border-l border-[var(--border)] shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
+              <h2 className="text-base font-bold text-[var(--foreground)]">Filters</h2>
+              <button type="button" onClick={() => setFiltersOpen(false)} aria-label="Close filters"
+                className="p-1 rounded-lg text-[var(--muted)] hover:bg-[var(--sidebar)]">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {filterSidebar}
+            </div>
+            <div className="sticky bottom-0 flex gap-2 p-3 border-t border-[var(--border)] bg-[var(--card)]">
+              <button type="button" onClick={resetFilters}
+                className="flex-1 text-sm py-2 rounded-lg border border-[var(--border)] text-[var(--muted)] hover:border-forest-400">
+                Clear all
+              </button>
+              <button type="button" onClick={() => setFiltersOpen(false)}
+                className="flex-1 text-sm py-2 rounded-lg bg-forest-600 text-white hover:bg-forest-700">
+                Show {filteredTrails.length} trails
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
