@@ -176,6 +176,7 @@ export default function TrailMap({
     terrain: false,
   }));
   const [terrain3d, setTerrain3d] = useState(false);
+  const selectedPulseRef = useRef<maplibregl.Marker | null>(null);
 
   const { showToast } = useToast();
 
@@ -186,6 +187,11 @@ export default function TrailMap({
   const removeRasterBase = useCallback((map: Map) => {
     if (map.getLayer('raster-base-layer')) map.removeLayer('raster-base-layer');
     if (map.getSource('raster-base-source')) map.removeSource('raster-base-source');
+  }, []);
+
+  const removeLabelsOverlay = useCallback((map: Map) => {
+    if (map.getLayer('labels-overlay-layer')) map.removeLayer('labels-overlay-layer');
+    if (map.getSource('labels-overlay-source')) map.removeSource('labels-overlay-source');
   }, []);
 
   const removeWaymarked = useCallback((map: Map) => {
@@ -277,6 +283,7 @@ export default function TrailMap({
   const switchBaseLayer = useCallback(
     (map: Map, base: BaseLayerId) => {
       removeRasterBase(map);
+      removeLabelsOverlay(map);
       if (base === 'openfreemap') return;
 
       const sources: Record<Exclude<BaseLayerId, 'openfreemap'>, RasterSourceSpecification> = {
@@ -308,9 +315,33 @@ export default function TrailMap({
         firstLayerId
       );
 
+      // Hybrid: place/street labels over satellite imagery (free Esri reference layer)
+      if (base === 'esri-satellite') {
+        map.addSource('labels-overlay-source', {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          attribution: 'Labels © Esri',
+        });
+        const style = map.getStyle();
+        const firstSymbol = style.layers.find((l) => l.type === 'symbol')?.id;
+        map.addLayer(
+          {
+            id: 'labels-overlay-layer',
+            type: 'raster',
+            source: 'labels-overlay-source',
+            paint: { 'raster-opacity': 0.95 },
+          },
+          firstSymbol
+        );
+      }
+
       const handler = (e: MapErrorEvent) => {
-        if (String(e.error?.message ?? '').includes('raster-base')) {
+        if (String(e.error?.message ?? '').includes('raster-base') || String(e.error?.message ?? '').includes('labels-overlay')) {
           removeRasterBase(map);
+          removeLabelsOverlay(map);
           setLayers((prev) => ({ ...prev, base: 'openfreemap' }));
           showToast(
             `${base === 'opentopomap' ? 'OpenTopoMap' : 'Esri Satellite'} failed to load. Switched back to default.`,
@@ -321,7 +352,7 @@ export default function TrailMap({
       };
       map.on('error', handler);
     },
-    [removeRasterBase, showToast]
+    [removeRasterBase, removeLabelsOverlay, showToast]
   );
 
   // -------------------------------------------------------------------------
@@ -417,7 +448,8 @@ export default function TrailMap({
         filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-color': ['get', 'color'],
-          'circle-radius': 9,
+          // ~14px marker: radius 7 with 2px white stroke
+          'circle-radius': 7,
           'circle-stroke-width': 2,
           'circle-stroke-color': '#ffffff',
         },
@@ -644,6 +676,7 @@ export default function TrailMap({
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (popupRef.current) popupRef.current.remove();
       if (userMarkerRef.current) userMarkerRef.current.remove();
+      if (selectedPulseRef.current) selectedPulseRef.current.remove();
       if (resizeObserverRef.current) {
         resizeObserverRef.current.disconnect();
         resizeObserverRef.current = null;
@@ -673,7 +706,23 @@ export default function TrailMap({
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
     setupSelectedRoute(map, selectedTrailSlug);
-  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute]);
+
+    // Pulsing ring marker at the selected trail's start point
+    selectedPulseRef.current?.remove();
+    selectedPulseRef.current = null;
+    if (selectedTrailSlug) {
+      const trail = trails.find((t) => t.slug === selectedTrailSlug);
+      if (trail) {
+        const el = document.createElement('div');
+        el.className = 'trail-pulse-marker';
+        const dot = document.createElement('span');
+        el.appendChild(dot);
+        selectedPulseRef.current = new maplibregl.Marker({ element: el })
+          .setLngLat(trail.startCoords as [number, number])
+          .addTo(map);
+      }
+    }
+  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, trails]);
 
   useEffect(() => {
     const map = mapRef.current;

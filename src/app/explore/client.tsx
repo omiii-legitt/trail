@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronUp, Search, X, SlidersHorizontal, Mountain } from 'lucide-react';
+import { FixedSizeList, type ListChildComponentProps } from 'react-window';
 import type { Trail, Difficulty, TrailTag } from '@/types/trail';
 import {
   filterTrails,
@@ -198,8 +199,19 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [listHeight, setListHeight] = useState(600);
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  // Measure the list container so the virtualized list fills it exactly
+  useEffect(() => {
+    if (!listRef.current) return;
+    const measure = () => setListHeight(listRef.current?.clientHeight ?? 600);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, [isLoading]);
 
   // Build search index once
   const searchIndex = useMemo(() => createSearchIndex(trails), [trails]);
@@ -642,10 +654,12 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
             </div>
           </div>
 
-          {/* Trail list (own thin scrollbar) */}
-          <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-1.5">
+          {/* Trail list — virtualized for smooth scrolling at 300+ cards */}
+          <div ref={listRef} className="flex-1 overflow-hidden p-2">
             {isLoading ? (
-              Array.from({ length: 8 }).map((_, i) => <TrailCardSkeleton key={i} />)
+              <div className="space-y-1.5">
+                {Array.from({ length: 8 }).map((_, i) => <TrailCardSkeleton key={i} />)}
+              </div>
             ) : filteredTrails.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center px-4">
                 <div className="w-12 h-12 rounded-full bg-[var(--border)] flex items-center justify-center mb-3">
@@ -659,16 +673,28 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
                 </button>
               </div>
             ) : (
-              filteredTrails.map((trail) => (
-                <div key={trail.slug}
-                  ref={(el) => {
-                    if (el) cardRefs.current.set(trail.slug, el);
-                    else cardRefs.current.delete(trail.slug);
-                  }}>
-                  <TrailCard trail={trail} variant="compact" selected={selectedSlug === trail.slug}
-                    onClick={() => handleTrailSelect(trail.slug)} />
-                </div>
-              ))
+              <FixedSizeList
+                height={listHeight}
+                width="100%"
+                itemCount={filteredTrails.length}
+                itemSize={112}
+                itemKey={(index) => filteredTrails[index].slug}
+                style={{ overflowX: 'hidden' }}
+              >
+                {({ index, style }: ListChildComponentProps) => {
+                  const trail = filteredTrails[index];
+                  return (
+                    <div key={trail.slug} style={style}>
+                      <TrailCard
+                        trail={trail}
+                        variant="compact"
+                        selected={selectedSlug === trail.slug}
+                        onClick={() => handleTrailSelect(trail.slug)}
+                      />
+                    </div>
+                  );
+                }}
+              </FixedSizeList>
             )}
           </div>
         </div>
