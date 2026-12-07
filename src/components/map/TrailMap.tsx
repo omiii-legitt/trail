@@ -31,11 +31,12 @@ if (typeof window !== 'undefined') {
 // Constants
 // ---------------------------------------------------------------------------
 
-const DEFAULT_CENTER: [number, number] = [82, 28];
-const DEFAULT_ZOOM = 5;
+const DEFAULT_CENTER: [number, number] = [82, 22];
+const DEFAULT_ZOOM = 4;
+// India + Nepal bounds (per request: fit to subcontinent, not all Asia)
 const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
-  [60, 8],
-  [100, 40],
+  [68, 6],
+  [98, 37],
 ];
 
 const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -164,11 +165,16 @@ export default function TrailMap({
   const [loadFailed, setLoadFailed] = useState(false);
   const [mountKey, setMountKey] = useState(0);
   const [layerSwitcherOpen, setLayerSwitcherOpen] = useState(false);
-  const [layers, setLayers] = useState<LayerState>({
-    base: 'openfreemap',
+  const [layers, setLayers] = useState<LayerState>(() => ({
+    // Restore persisted base layer; default openfreemap
+    base: (() => {
+      if (typeof window === 'undefined') return 'openfreemap' as BaseLayerId;
+      const saved = window.localStorage.getItem('trailmap-base-layer');
+      return (['openfreemap', 'opentopomap', 'esri-satellite'].includes(saved ?? '') ? saved : 'openfreemap') as BaseLayerId;
+    })(),
     waymarked: false,
     terrain: false,
-  });
+  }));
   const [terrain3d, setTerrain3d] = useState(false);
 
   const { showToast } = useToast();
@@ -345,20 +351,51 @@ export default function TrailMap({
         source: 'trails-source',
         filter: ['has', 'point_count'],
         paint: {
+          // Refined cluster: cohesive green scale by count, soft halo + solid core
           'circle-color': [
             'step',
             ['get', 'point_count'],
-            '#22c55e',
+            '#a7e3bd',   // 1-4: soft green
             5,
-            '#f97316',
+            '#52b788',   // 5-14: mid green
             15,
-            '#ef4444',
+            '#2d6a4f',   // 15+: deep green
           ],
-          'circle-radius': ['step', ['get', 'point_count'], 18, 5, 24, 15, 30],
+          'circle-radius': [
+            'step',
+            ['get', 'point_count'],
+            15,          // small
+            5,
+            20,          // medium (capped growth)
+            15,
+            25,          // large (cap)
+          ],
           'circle-stroke-width': 2,
           'circle-stroke-color': '#ffffff',
+          'circle-stroke-opacity': 0.9,
         },
       });
+
+      // Translucent outer halo ring behind each cluster
+      map.addLayer({
+        id: 'trails-clusters-halo',
+        type: 'circle',
+        source: 'trails-source',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': '#52b788',
+          'circle-opacity': 0.18,
+          'circle-radius': [
+            'step',
+            ['get', 'point_count'],
+            22, 5, 28, 15, 34,
+          ],
+        },
+      });
+      // Re-order: halo must render BEFORE the core cluster layer
+      if (map.getLayer('trails-clusters')) {
+        map.moveLayer('trails-clusters-halo', 'trails-clusters');
+      }
 
       map.addLayer({
         id: 'trails-cluster-count',
@@ -460,7 +497,7 @@ export default function TrailMap({
 
   const setupSelectedRoute = useCallback(
     (map: Map, slug: string | undefined) => {
-      ['selected-route', 'selected-waypoints'].forEach((id) => {
+      ['selected-route', 'selected-route-casing', 'selected-waypoints'].forEach((id) => {
         if (map.getLayer(id)) map.removeLayer(id);
         if (map.getSource(id)) map.removeSource(id);
       });
@@ -473,14 +510,25 @@ export default function TrailMap({
         type: 'geojson',
         data: selectedRouteGeoJSON(trail),
       });
+      // White casing under the colored line keeps the route visible over satellite imagery
+      map.addLayer({
+        id: 'selected-route-casing',
+        type: 'line',
+        source: 'selected-route',
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 8,
+          'line-opacity': 0.9,
+        },
+      });
       map.addLayer({
         id: 'selected-route',
         type: 'line',
         source: 'selected-route',
         paint: {
-          'line-color': '#3b82f6',
+          'line-color': '#166534',
           'line-width': 4,
-          'line-opacity': 0.9,
+          'line-opacity': 0.95,
         },
       });
 
@@ -630,6 +678,10 @@ export default function TrailMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
+    // Persist the chosen base layer
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('trailmap-base-layer', layers.base);
+    }
     switchBaseLayer(map, layers.base);
     if (layers.waymarked) addWaymarked(map); else removeWaymarked(map);
     if (layers.terrain) addTerrain(map); else removeTerrain(map);

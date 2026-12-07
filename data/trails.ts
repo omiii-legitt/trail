@@ -1,9 +1,9 @@
-﻿import type { Trail } from '@/types/trail';
+import type { Trail } from '@/types/trail';
 
-export const trails: Trail[] = [
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const baseTrails: Trail[] = [
+  // ─────────────────────────────────────────────
   // INDIA (1-10)
-  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ─────────────────────────────────────────────
   {
     slug: 'kedarkantha',
     name: 'Kedarkantha Peak',
@@ -16,17 +16,17 @@ export const trails: Trail[] = [
     durationDays: 6,
     difficulty: 'Moderate',
     bestMonths: ['December', 'January', 'February', 'March', 'April'],
-    permitInfo: 'Forest permit required at Sankri; available at the forest department check-post. Fee approx â‚¹150 per person.',
+    permitInfo: 'Forest permit required at Sankri; available at the forest department check-post. Fee approx ₹150 per person.',
     nearestTown: 'Sankri',
     howToReach: 'Fly or take a train to Dehradun, then a shared jeep/taxi (~7 hrs) to Sankri via Purola and Mori. Overnight buses from Delhi to Dehradun are common.',
     safetyNotes: [
-      'Trail is snow-covered Decâ€“Mar; carry micro-spikes and gaiters.',
-      'Summit day starts at 2â€“3 AM; carry headlamps and warm layers.',
+      'Trail is snow-covered Dec–Mar; carry micro-spikes and gaiters.',
+      'Summit day starts at 2–3 AM; carry headlamps and warm layers.',
       'Acclimatise at Sankri (1900m) before ascending.',
       'Weather can deteriorate quickly in winter; descend if visibility drops.',
     ],
     highlights: [
-      '360Â° Himalayan panorama from summit including Swargarohini, Bandarpunch, and Black Peak',
+      '360° Himalayan panorama from summit including Swargarohini, Bandarpunch, and Black Peak',
       'Dense oak and rhododendron forests blanketed in snow',
       'Clear skies in winter provide spectacular star-gazing at camps',
       'Relatively short approach makes it ideal for first winter snow treks',
@@ -71,7 +71,7 @@ export const trails: Trail[] = [
     durationDays: 5,
     difficulty: 'Moderate',
     bestMonths: ['June', 'July', 'August', 'September'],
-    permitInfo: 'No specific trek permit required. Entry to Chandratal area requires a permit obtainable in Kaza (â‚¹50). Camping near Chandratal lake is restricted to designated sites.',
+    permitInfo: 'No specific trek permit required. Entry to Chandratal area requires a permit obtainable in Kaza (₹50). Camping near Chandratal lake is restricted to designated sites.',
     nearestTown: 'Manali',
     howToReach: 'Fly to Kullu-Manali Airport (Bhuntar) or take overnight bus from Delhi to Manali. Drive to Jobra (12 km from Manali) where the trek begins.',
     safetyNotes: [
@@ -127,7 +127,7 @@ export const trails: Trail[] = [
     durationDays: 6,
     difficulty: 'Moderate',
     bestMonths: ['July', 'August', 'September'],
-    permitInfo: 'Entry permit required at Ghangaria; issued by Nanda Devi National Park. Fee â‚¹150/day for Indians, â‚¹600/day for foreigners. Valley is closed Octâ€“May.',
+    permitInfo: 'Entry permit required at Ghangaria; issued by Nanda Devi National Park. Fee ₹150/day for Indians, ₹600/day for foreigners. Valley is closed Oct–May.',
     nearestTown: 'Joshimath',
     howToReach: 'Drive from Rishikesh or Haridwar to Govindghat (~250 km). Helicopter service available from Phata/Sirsi to Ghangaria. Trek or take ponies from Govindghat to Ghangaria (13 km).',
     safetyNotes: [
@@ -191,7 +191,7 @@ export const trails: Trail[] = [
       'The route from Ghangaria to Hemkund is very steep; take regular breaks.',
       'Altitude sickness can affect first-time trekkers at 4329m; descend immediately if headache persists.',
       'The gurudwara provides free langar (community meal) to all visitors.',
-      'Route is open only Juneâ€“October; closed in winter due to heavy snow.',
+      'Route is open only June–October; closed in winter due to heavy snow.',
     ],
     highlights: [
       'Sacred Sikh gurudwara at the shore of a glacial lake at 4329m',
@@ -236,7 +236,7 @@ export const trails: Trail[] = [
     durationDays: 8,
     difficulty: 'Hard',
     bestMonths: ['May', 'June', 'September', 'October'],
-    permitInfo: 'Forest and national park entry permit required at Lohajung. Fee approx â‚¹200/day for Indians. Registered guides are mandatory since 2024.',
+    permitInfo: 'Forest and national park entry permit required at Lohajung. Fee approx ₹200/day for Indians. Registered guides are mandatory since 2024.',
     nearestTown: 'Lohajung',
     howToReach: 'Take a bus or taxi from Rishikesh/Haridwar to Tharali or Dewal, then to Lohajung (~250 km, 9 hrs). No direct bus to Lohajung; change at Tharali.',
     safetyNotes: [
@@ -249,7 +249,7 @@ export const trails: Trail[] = [
       'Mysterious glacial lake containing hundreds of human skeletons dating to 9th century',
       'Vast Bedni and Ali Bugyal high-altitude meadows',
       'Views of Trishul (7120m) and Nanda Ghunti (6309m)',
-      'Junargali ridge with 180Â° Himalayan panorama',
+      'Junargali ridge with 180° Himalayan panorama',
     ],
     tags: ['lake', 'snow', 'pass', 'peak'],
     description:
@@ -295,12 +295,12 @@ export const trails: Trail[] = [
     durationDays: 7,
     difficulty: 'Moderate',
     bestMonths: ['April', 'May', 'June', 'September', 'October', 'November'],
-    permitInfo: 'Govind Wildlife Sanctuary entry permit required; obtainable at Taluka or Sankri forest office. Fee â‚¹150 for Indians per day.',
+    permitInfo: 'Govind Wildlife Sanctuary entry permit required; obtainable at Taluka or Sankri forest office. Fee ₹150 for Indians per day.',
     nearestTown: 'Sankri',
     howToReach: 'Take a bus or jeep from Dehradun to Mori via Purola (~6 hrs), then to Taluka (road-head). Taluka is 14 km from Sankri.',
     safetyNotes: [
-      'The valley gets heavy snowfall Novâ€“March; some trail sections become avalanche-prone.',
-      'River crossings on the Supin can be dangerous in snowmelt season (Mayâ€“June).',
+      'The valley gets heavy snowfall Nov–March; some trail sections become avalanche-prone.',
+      'River crossings on the Supin can be dangerous in snowmelt season (May–June).',
       'Carry a tent as tea house availability beyond Osla is limited.',
       'Wildlife encounters with bears are possible; make noise while walking.',
     ],
@@ -357,7 +357,7 @@ export const trails: Trail[] = [
     nearestTown: 'Joshimath',
     howToReach: 'Drive from Rishikesh to Joshimath (~255 km, 9 hrs). Take a local taxi to Auli cable car base or drive directly to Auli. Trek starts from Auli top (accessible by gondola).',
     safetyNotes: [
-      'Trail is snow-covered Novâ€“April; crampons recommended.',
+      'Trail is snow-covered Nov–April; crampons recommended.',
       'The pass itself is exposed; avoid in high winds or white-out conditions.',
       'No facilities above Khulara; carry food and camping gear.',
       'Altitude above 4000m; allow acclimatisation time at Joshimath.',
@@ -366,7 +366,7 @@ export const trails: Trail[] = [
       'Outstanding views of Nanda Devi (7816m), Dronagiri, Kamet, and Mana Peak from the pass',
       'Winter camping in snow meadows below the pass',
       "Lord Curzon's Trail - one of India's oldest documented trekking routes",
-      'Bugyal (high meadow) of Gorson and Tali with 270Â° mountain views',
+      'Bugyal (high meadow) of Gorson and Tali with 270° mountain views',
     ],
     tags: ['snow', 'pass', 'peak', 'beginner-friendly'],
     description:
@@ -398,7 +398,7 @@ export const trails: Trail[] = [
   },
   {
     slug: 'chopta-tungnath',
-    name: 'Choptaâ€“Tungnathâ€“Chandrashila',
+    name: 'Chopta–Tungnath–Chandrashila',
     country: 'India',
     region: 'Uttarakhand',
     startCoords: [79.4, 30.5],
@@ -408,7 +408,7 @@ export const trails: Trail[] = [
     durationDays: 2,
     difficulty: 'Easy',
     bestMonths: ['April', 'May', 'June', 'October', 'November', 'December', 'January', 'February'],
-    permitInfo: 'No permit required. Tungnath temple charges a nominal entry fee (â‚¹10â€“20).',
+    permitInfo: 'No permit required. Tungnath temple charges a nominal entry fee (₹10–20).',
     nearestTown: 'Ukhimath',
     howToReach: 'Drive from Rishikesh to Chopta via Ukhimath (~220 km, 8 hrs). Direct buses or shared jeeps from Rishikesh. Trek starts from Chopta meadow.',
     safetyNotes: [
@@ -419,13 +419,13 @@ export const trails: Trail[] = [
     ],
     highlights: [
       'Tungnath, the highest Shiva temple in the world (3680m)',
-      "360Â° panorama from Chandrashila summit including Nanda Devi, Trishul, and Kedarnath peaks",
+      "360° panorama from Chandrashila summit including Nanda Devi, Trishul, and Kedarnath peaks",
       "Chopta meadow, Uttarakhand's 'mini Switzerland'",
       'Dense rhododendron forest ablaze in April',
     ],
     tags: ['peak', 'temple', 'cultural', 'snow', 'beginner-friendly', 'forest'],
     description:
-      'The Choptaâ€“Tungnathâ€“Chandrashila circuit is one of the most rewarding short treks in Uttarakhand, offering a world-class mountain panorama with minimal physical effort. Tungnath at 3680m is the highest of the five Panch Kedar Shiva temples. From there the summit of Chandrashila at 4090m reveals a 360-degree view spanning Nanda Devi, Trishul, Kedarnath Peak, and on clear days the Gangotri range. The trail passes through dense forests of rhododendron and oak, particularly spectacular in April when the red blooms are at their peak. This short trek is an ideal introduction to high-altitude Himalayan walking.',
+      'The Chopta–Tungnath–Chandrashila circuit is one of the most rewarding short treks in Uttarakhand, offering a world-class mountain panorama with minimal physical effort. Tungnath at 3680m is the highest of the five Panch Kedar Shiva temples. From there the summit of Chandrashila at 4090m reveals a 360-degree view spanning Nanda Devi, Trishul, Kedarnath Peak, and on clear days the Gangotri range. The trail passes through dense forests of rhododendron and oak, particularly spectacular in April when the red blooms are at their peak. This short trek is an ideal introduction to high-altitude Himalayan walking.',
     dataSource: 'Route approximate - based on known waypoints',
     route: {
       type: 'LineString',
@@ -458,11 +458,11 @@ export const trails: Trail[] = [
     durationDays: 6,
     difficulty: 'Moderate',
     bestMonths: ['December', 'January', 'February', 'March'],
-    permitInfo: 'Forest permit required at Lohajung. Fee approx â‚¹150/day.',
+    permitInfo: 'Forest permit required at Lohajung. Fee approx ₹150/day.',
     nearestTown: 'Lohajung',
     howToReach: 'Drive from Rishikesh to Lohajung via Tharali (~250 km, 9 hrs). No direct buses; change at Tharali.',
     safetyNotes: [
-      'Deep snow possible on the trail and pass in Janâ€“Feb; hire a local guide.',
+      'Deep snow possible on the trail and pass in Jan–Feb; hire a local guide.',
       'Frozen lake surface at Brahmatal is slippery; approach with caution.',
       'Carry extra food and fuel in case of storm delays above treeline.',
       'No phone signal beyond Lohajung in most areas.',
@@ -495,7 +495,7 @@ export const trails: Trail[] = [
     ],
     itinerary: [
       { day: 1, from: 'Rishikesh', to: 'Lohajung', distanceKm: 0, elevationM: 2270, notes: 'Drive day. Overnight at guesthouse.' },
-      { day: 2, from: 'Lohajung', to: 'Bekaltal', distanceKm: 8, elevationM: 2900, notes: 'Forest trail with steady ascent. Frozen lake possible in Janâ€“Feb.' },
+      { day: 2, from: 'Lohajung', to: 'Bekaltal', distanceKm: 8, elevationM: 2900, notes: 'Forest trail with steady ascent. Frozen lake possible in Jan–Feb.' },
       { day: 3, from: 'Bekaltal', to: 'Brahmatal camp', distanceKm: 6, elevationM: 3350, notes: 'Ascent through snow-covered oaks. Camp in clearing.' },
       { day: 4, from: 'Brahmatal', to: 'Summit and back to Lohajung', distanceKm: 8, elevationM: 3800, notes: 'Early summit push. Panoramic views. Full descent to Lohajung.' },
       { day: 5, from: 'Lohajung', to: 'Rishikesh', distanceKm: 0, elevationM: 356, notes: 'Drive back. Buffer day.' },
@@ -503,7 +503,7 @@ export const trails: Trail[] = [
   },
   {
     slug: 'dodital-darwa',
-    name: 'Doditalâ€“Darwa Pass',
+    name: 'Dodital–Darwa Pass',
     country: 'India',
     region: 'Uttarakhand',
     startCoords: [78.18, 30.73],
@@ -513,7 +513,7 @@ export const trails: Trail[] = [
     durationDays: 7,
     difficulty: 'Moderate',
     bestMonths: ['May', 'June', 'September', 'October'],
-    permitInfo: 'Uttarkashi forest department permit required at Sangamchatti. Fee approx â‚¹150/day.',
+    permitInfo: 'Uttarkashi forest department permit required at Sangamchatti. Fee approx ₹150/day.',
     nearestTown: 'Uttarkashi',
     howToReach: 'Drive from Rishikesh or Haridwar to Uttarkashi (~150 km), then to Sangamchatti (~35 km). Shared jeeps available from Uttarkashi to Agoda/Sangamchatti.',
     safetyNotes: [
@@ -1126,7 +1126,7 @@ export const trails: Trail[] = [
       'Altitude at Ganda La pass (4965m) and Kongmaru La (5150m) requires 3+ days acclimatisation in Leh before trekking.',
       'Carry acute mountain sickness (AMS) medication; Diamox may help but consult a doctor.',
       'River crossings in the Markha gorge can be knee-deep in July snowmelt.',
-      'Extreme cold at high camps even in summer; sleeping bag rated to -15°C recommended.',
+      'Extreme cold at high camps even in summer; sleeping bag rated to -15–C recommended.',
     ],
     highlights: [
       'Kongmaru La pass (5150m) with views of Kang Yatze (6400m)',
@@ -1236,7 +1236,7 @@ export const trails: Trail[] = [
     nearestTown: 'Leh',
     howToReach: 'Drive from Leh to Chilling on the Leh-Srinagar highway (~60 km). Road is fully open in winter. Trek starts from Chilling after crossing the frozen Zanskar river.',
     safetyNotes: [
-      'Temperatures drop to -20°C to -30°C at night; extreme cold weather gear is mandatory.',
+      'Temperatures drop to -20–C to -30–C at night; extreme cold weather gear is mandatory.',
       'The ice can crack and shift without warning; always probe ahead with a pole.',
       'No rescue or communication is possible in the gorge; carry a satellite communicator.',
       'Hypothermia is the primary risk; know the symptoms and carry rewarming equipment.',
@@ -1249,7 +1249,7 @@ export const trails: Trail[] = [
     ],
     tags: ['river', 'glacier', 'desert', 'cultural'],
     description:
-      'The Chadar Trek is one of the world\'s most unique and extreme winter treks, following the frozen surface of the Zanskar river through a gorge that becomes completely inaccessible in summer. "Chadar" means sheet, referring to the sheet of ice that forms on the river each January and February. Trekkers walk for days through a canyon of sheer walls rising 300m on either side, sleeping in rock overhangs, in temperatures that can plunge to -30°C. The route was used for centuries as the only winter supply route to the isolated Zanskar kingdom. With climate change, the ice sheet forms later and breaks earlier each year, making the trek increasingly unreliable.',
+      'The Chadar Trek is one of the world\'s most unique and extreme winter treks, following the frozen surface of the Zanskar river through a gorge that becomes completely inaccessible in summer. "Chadar" means sheet, referring to the sheet of ice that forms on the river each January and February. Trekkers walk for days through a canyon of sheer walls rising 300m on either side, sleeping in rock overhangs, in temperatures that can plunge to -30–C. The route was used for centuries as the only winter supply route to the isolated Zanskar kingdom. With climate change, the ice sheet forms later and breaks earlier each year, making the trek increasingly unreliable.',
     dataSource: 'Route approximate - based on known waypoints',
     route: {
       type: 'LineString',
@@ -1301,7 +1301,7 @@ export const trails: Trail[] = [
     ],
     highlights: [
       'Iconic "Sleeping Buddha" panorama showing Everest, Lhotse, Makalu, and Kanchenjunga from Sandakphu',
-      'Phalut, the highest point (3636m), with 180° views of the Himalayan arc',
+      'Phalut, the highest point (3636m), with 180– views of the Himalayan arc',
       'Rhododendron forest ablaze with colour in April–May',
       'The trail follows the India-Nepal border with views into both countries',
     ],
@@ -1467,7 +1467,7 @@ export const trails: Trail[] = [
       'Carry all food and water; no resupply inside the forest.',
     ],
     highlights: [
-      'Kudremukh peak (horse-face shape visible from afar) with 360° views of Western Ghats',
+      'Kudremukh peak (horse-face shape visible from afar) with 360– views of Western Ghats',
       'UNESCO World Heritage Site: Shola forests and montane grasslands',
       'One of the richest biodiversity spots in India',
       'Source of three important rivers: Tunga, Bhadra, and Netravati',
@@ -1492,7 +1492,7 @@ export const trails: Trail[] = [
     ],
     itinerary: [
       { day: 1, from: 'Kudremukh village', to: 'Forest camp', distanceKm: 11, elevationM: 1500, notes: 'Trek into the park. Dense shola forest and grasslands. Overnight in forest rest house or tent.' },
-      { day: 2, from: 'Forest camp', to: 'Summit and return', distanceKm: 11, elevationM: 1894, notes: 'Summit Kudremukh. 360° views. Return to village.' },
+      { day: 2, from: 'Forest camp', to: 'Summit and return', distanceKm: 11, elevationM: 1894, notes: 'Summit Kudremukh. 360– views. Return to village.' },
     ],
   },
   {
@@ -2864,3 +2864,8 @@ export const trails: Trail[] = [
     ],
   },
 ];
+
+import maharashtraTrails from './trails/maharashtra.json';
+
+// Merged dataset: existing curated trails + regional JSON batches (validated by scripts/validate-trails.ts)
+export const trails: Trail[] = [...baseTrails, ...(maharashtraTrails as unknown as Trail[])];

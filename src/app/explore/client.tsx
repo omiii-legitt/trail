@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, {
   useCallback,
@@ -9,6 +9,7 @@ import React, {
   useTransition,
 } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { Trail, Difficulty, TrailTag } from '@/types/trail';
 import {
   filterTrails,
@@ -17,7 +18,6 @@ import {
   type TrailFilters,
   type SortKey,
 } from '@/lib/filters';
-import { createSearchIndex } from '@/lib/search';
 import TrailCard from '@/components/trail/TrailCard';
 import { TrailMap } from '@/components/map';
 
@@ -62,7 +62,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// URL â†” state helpers
+// URL ↔ state helpers
 // ---------------------------------------------------------------------------
 
 function readFiltersFromParams(params: URLSearchParams): TrailFilters {
@@ -157,8 +157,11 @@ function FilterSection({
         aria-expanded={open}
       >
         {title}
-        <span aria-hidden="true" className="text-xs text-gray-400">
-          {open ? 'â–²' : 'â–¼'}
+        <span
+          aria-hidden="true"
+          className={`inline-block text-[var(--muted)] transition-transform duration-200 ${open ? '' : 'rotate-180'}`}
+        >
+          {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </span>
       </button>
       {open && <div className="mt-2">{children}</div>}
@@ -195,9 +198,6 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  // Build search index once (kept for future use)
-  const searchIndex = useMemo(() => createSearchIndex(trails), [trails]);
-
   // Computed filtered + sorted trails
   const filteredTrails = useMemo(() => {
     const filtered = filterTrails(trails, filters);
@@ -228,7 +228,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     return () => clearTimeout(t);
   }, []);
 
-  // Sync filters â†’ URL
+  // Sync filters → URL
   useEffect(() => {
     const params = writeFiltersToParams(filters, sort);
     const qs = params.toString();
@@ -372,7 +372,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
       {/* Distance slider */}
       <FilterSection title="Max Distance (km)">
         <div>
-          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+          <div className="flex justify-between text-xs text-[var(--muted)] mb-1">
             <span>0 km</span>
             <span className="font-medium text-gray-700 dark:text-gray-200">
               {filters.maxDistanceKm ?? 200} km
@@ -397,7 +397,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
       {/* Elevation slider */}
       <FilterSection title="Max Elevation Gain (m)">
         <div>
-          <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+          <div className="flex justify-between text-xs text-[var(--muted)] mb-1">
             <span>0 m</span>
             <span className="font-medium text-gray-700 dark:text-gray-200">
               {filters.maxElevationGainM ?? 6000} m
@@ -436,10 +436,10 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
                 ],
               }))
             }
-            className="w-16 text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
+            className="w-16 text-sm border border-[var(--border)] rounded-lg px-2 py-1 bg-[var(--card)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-forest-500"
             aria-label="Minimum duration in days"
           />
-          <span className="text-sm text-gray-500">â€“</span>
+          <span className="text-sm text-[var(--muted)]">to</span>
           <input
             type="number"
             min={filters.durationDays?.[0] ?? 1}
@@ -454,10 +454,10 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
                 ],
               }))
             }
-            className="w-16 text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-green-600"
+            className="w-16 text-sm border border-[var(--border)] rounded-lg px-2 py-1 bg-[var(--card)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-forest-500"
             aria-label="Maximum duration in days"
           />
-          <span className="text-sm text-gray-500">days</span>
+          <span className="text-sm text-[var(--muted)]">days</span>
         </div>
       </FilterSection>
 
@@ -647,7 +647,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
                       </span>
                     )}
                   </span>
-                  <span className="text-xs text-[var(--muted)]">▼</span>
+                  <span className="text-xs text-[var(--muted)]">?</span>
                 </summary>
                 <div className="max-h-80 overflow-y-auto">{filterSidebar}</div>
               </details>

@@ -1,0 +1,691 @@
+[
+    {
+        "slug":  "lohagad",
+        "name":  "Lohagad Fort",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.48,
+                            18.71
+                        ],
+        "distanceKm":  10,
+        "elevationGainM":  500,
+        "maxAltitudeM":  1033,
+        "durationDays":  1,
+        "difficulty":  "Easy",
+        "bestMonths":  [
+                           "June",
+                           "July",
+                           "August",
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January"
+                       ],
+        "permitInfo":  "ASI-protected monument. No trekking permit.",
+        "nearestTown":  "Lonavala",
+        "howToReach":  "Train to Malavli station, then a 5 km walk to the base village Lohagadwadi.",
+        "safetyNotes":  [
+                            "Vinchu Kata (scorpion tail) ridge is narrow with a steep drop; care in monsoon mist.",
+                            "Steps are worn and slippery when wet."
+                        ],
+        "highlights":  [
+                           "Vinchu Kata, the scorpion-tail ridge",
+                           "Four large entrance gates intact",
+                           "Bhaja caves en route"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "beginner-friendly"
+                 ],
+        "description":  "Lohagad (Iron Fort) at 1033m is one of the best-preserved hill forts of the Maratha era, an easy walk from Malavali station. Its signature Vinchu Kata spur extends like a scorpion\u0027s tail. Nearby Bhaja caves add a 2nd-century BCE Buddhist stop.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Malavli",
+                              "coords":  [
+                                             73.48,
+                                             18.71
+                                         ],
+                              "altitudeM":  580
+                          },
+                          {
+                              "name":  "Lohagadwadi",
+                              "coords":  [
+                                             73.47,
+                                             18.73
+                                         ],
+                              "altitudeM":  800
+                          },
+                          {
+                              "name":  "Lohagad summit",
+                              "coords":  [
+                                             73.48,
+                                             18.74
+                                         ],
+                              "altitudeM":  1033
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Malavli",
+                              "to":  "Lohagad and return",
+                              "distanceKm":  10,
+                              "elevationM":  1033,
+                              "notes":  "Half-day hike; visit Bhaja caves nearby."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.48,
+                                              18.71
+                                          ],
+                                          [
+                                              73.47,
+                                              18.73
+                                          ],
+                                          [
+                                              73.48,
+                                              18.74
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "visapur",
+        "name":  "Visapur Fort",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.47,
+                            18.72
+                        ],
+        "distanceKm":  11,
+        "elevationGainM":  600,
+        "maxAltitudeM":  1084,
+        "durationDays":  1,
+        "difficulty":  "Moderate",
+        "bestMonths":  [
+                           "June",
+                           "July",
+                           "August",
+                           "September",
+                           "October",
+                           "November",
+                           "December"
+                       ],
+        "permitInfo":  "No permit required.",
+        "nearestTown":  "Lonavala",
+        "howToReach":  "Train to Malavli, then walk to Bhaje village and take the Visapur trail.",
+        "safetyNotes":  [
+                            "Waterfall route is dangerous in heavy monsoon flow.",
+                            "Loose rocks on the upper sections."
+                        ],
+        "highlights":  [
+                           "Higher twin of Lohagad at 1084m",
+                           "Old fort walls, arches and a Hanuman statue",
+                           "Views over Lohagad and Pawna lake"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "waterfall"
+                 ],
+        "description":  "Visapur, the larger and higher twin of Lohagad, at 1084m, has extensive ruined walls, arches and an old Hanuman carving. The trail from Bhaje passes a seasonal waterfall that becomes a major feature in monsoon.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Bhaje village",
+                              "coords":  [
+                                             73.47,
+                                             18.72
+                                         ],
+                              "altitudeM":  600
+                          },
+                          {
+                              "name":  "Waterfall section",
+                              "coords":  [
+                                             73.46,
+                                             18.73
+                                         ],
+                              "altitudeM":  850
+                          },
+                          {
+                              "name":  "Visapur plateau",
+                              "coords":  [
+                                             73.47,
+                                             18.75
+                                         ],
+                              "altitudeM":  1084
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Bhaje",
+                              "to":  "Visapur and return",
+                              "distanceKm":  11,
+                              "elevationM":  1084,
+                              "notes":  "Can be combined with Lohagad the same day."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.47,
+                                              18.72
+                                          ],
+                                          [
+                                              73.46,
+                                              18.73
+                                          ],
+                                          [
+                                              73.47,
+                                              18.75
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "tikona",
+        "name":  "Tikona Fort",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.47,
+                            18.68
+                        ],
+        "distanceKm":  8,
+        "elevationGainM":  500,
+        "maxAltitudeM":  1066,
+        "durationDays":  1,
+        "difficulty":  "Easy",
+        "bestMonths":  [
+                           "June",
+                           "July",
+                           "August",
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January",
+                           "February"
+                       ],
+        "permitInfo":  "No permit required.",
+        "nearestTown":  "Kamshet",
+        "howToReach":  "Train to Kamshet or Lonavala, then drive to Tikona Peth village.",
+        "safetyNotes":  [
+                            "Final ascent is a steep rock-cut stair with a chain; care in rain.",
+                            "Strong winds on the triangular summit."
+                        ],
+        "highlights":  [
+                           "Triangular pyramid-shaped fort",
+                           "360-degree views of Pawna lake, Tung and Lohagad",
+                           "Buddhist-era caves and water tanks"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "beginner-friendly",
+                     "lake"
+                 ],
+        "description":  "Tikona, the triangle fort, is a distinctive pyramid-shaped hill above Pawna lake. A short, easy climb with a steep final chain-guarded step rewards you with a 360-degree view of the lake and neighbouring forts.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Tikona Peth",
+                              "coords":  [
+                                             73.47,
+                                             18.68
+                                         ],
+                              "altitudeM":  640
+                          },
+                          {
+                              "name":  "Cave midway",
+                              "coords":  [
+                                             73.46,
+                                             18.69
+                                         ],
+                              "altitudeM":  900
+                          },
+                          {
+                              "name":  "Tikona summit",
+                              "coords":  [
+                                             73.46,
+                                             18.7
+                                         ],
+                              "altitudeM":  1066
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Tikona Peth",
+                              "to":  "Summit and return",
+                              "distanceKm":  8,
+                              "elevationM":  1066,
+                              "notes":  "Short half-day hike."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.47,
+                                              18.68
+                                          ],
+                                          [
+                                              73.46,
+                                              18.69
+                                          ],
+                                          [
+                                              73.46,
+                                              18.7
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "tung-fort",
+        "name":  "Tung Fort (Kathingad)",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.44,
+                            18.66
+                        ],
+        "distanceKm":  7,
+        "elevationGainM":  550,
+        "maxAltitudeM":  1075,
+        "durationDays":  1,
+        "difficulty":  "Moderate",
+        "bestMonths":  [
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January",
+                           "February"
+                       ],
+        "permitInfo":  "No permit required.",
+        "nearestTown":  "Lonavala",
+        "howToReach":  "Drive from Lonavala to Tungwadi village at the base (about 20 km).",
+        "safetyNotes":  [
+                            "Very narrow summit ridge; not for vertigo sufferers.",
+                            "Steep rocky stairs, slippery in monsoon."
+                        ],
+        "highlights":  [
+                           "Narrow bottle-shaped summit ridge",
+                           "Panorama of Pawna backwaters on three sides",
+                           "Maratha-era water cisterns"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "lake"
+                 ],
+        "description":  "Tung (Kathingad) is a steep, narrow fort rising like a spike above Pawna lake. The top is a tight ridge with barely 20m of width, giving unmatched views of the water on three sides.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Tungwadi",
+                              "coords":  [
+                                             73.44,
+                                             18.66
+                                         ],
+                              "altitudeM":  700
+                          },
+                          {
+                              "name":  "Rock steps",
+                              "coords":  [
+                                             73.45,
+                                             18.67
+                                         ],
+                              "altitudeM":  950
+                          },
+                          {
+                              "name":  "Tung summit",
+                              "coords":  [
+                                             73.46,
+                                             18.67
+                                         ],
+                              "altitudeM":  1075
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Tungwadi",
+                              "to":  "Summit and return",
+                              "distanceKm":  7,
+                              "elevationM":  1075,
+                              "notes":  "Half-day; start early."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.44,
+                                              18.66
+                                          ],
+                                          [
+                                              73.45,
+                                              18.67
+                                          ],
+                                          [
+                                              73.46,
+                                              18.67
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "torna",
+        "name":  "Torna Fort (Prachandagad)",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.62,
+                            18.28
+                        ],
+        "distanceKm":  12,
+        "elevationGainM":  800,
+        "maxAltitudeM":  1403,
+        "durationDays":  1,
+        "difficulty":  "Moderate",
+        "bestMonths":  [
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January",
+                           "February",
+                           "March"
+                       ],
+        "permitInfo":  "No permit required.",
+        "nearestTown":  "Pune",
+        "howToReach":  "Drive from Pune to Velhe village at the base (about 50 km).",
+        "safetyNotes":  [
+                            "The Bini Darwaja to Budhala Machi stretch is exposed.",
+                            "Monsoon rockfall risk on scree slopes."
+                        ],
+        "highlights":  [
+                           "The first fort captured by Shivaji in 1646",
+                           "Budhala Machi, a towering natural bastion",
+                           "Kedareshwar temple and Toranjai shrine"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "temple",
+                     "beginner-friendly"
+                 ],
+        "description":  "Torna, or Prachandagad, at 1403m is the largest fort in the Pune district and the first Shivaji captured, at age 16. The route from Velhe passes the Menghai Devi temple to the twin gates, with the spectacular Budhala Machi column on the flank.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Velhe",
+                              "coords":  [
+                                             73.62,
+                                             18.28
+                                         ],
+                              "altitudeM":  700
+                          },
+                          {
+                              "name":  "Menghai Devi temple",
+                              "coords":  [
+                                             73.61,
+                                             18.29
+                                         ],
+                              "altitudeM":  1000
+                          },
+                          {
+                              "name":  "Torna summit",
+                              "coords":  [
+                                             73.62,
+                                             18.3
+                                         ],
+                              "altitudeM":  1403
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Velhe",
+                              "to":  "Torna and return",
+                              "distanceKm":  12,
+                              "elevationM":  1403,
+                              "notes":  "Day hike; can descend to Rajgad."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.62,
+                                              18.28
+                                          ],
+                                          [
+                                              73.61,
+                                              18.29
+                                          ],
+                                          [
+                                              73.62,
+                                              18.3
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "rajgad",
+        "name":  "Rajgad Fort",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.68,
+                            18.25
+                        ],
+        "distanceKm":  16,
+        "elevationGainM":  900,
+        "maxAltitudeM":  1376,
+        "durationDays":  2,
+        "difficulty":  "Hard",
+        "bestMonths":  [
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January",
+                           "February",
+                           "March"
+                       ],
+        "permitInfo":  "No permit required.",
+        "nearestTown":  "Pune",
+        "howToReach":  "Drive from Pune to Gunjavane village (about 60 km).",
+        "safetyNotes":  [
+                            "Chor Darwaja route is steep and exposed.",
+                            "Sanjeevani Machi ridge is narrow and dizzying in wind."
+                        ],
+        "highlights":  [
+                           "Shivaji\u0027s capital for 26 years before Raigad",
+                           "Triple machis: Suvela, Padmavati and Sanjeevani",
+                           "Sanjeevani Machi\u0027s cobra-hood ramparts"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "beginner-friendly"
+                 ],
+        "description":  "Rajgad, the King of Forts, was Shivaji\u0027s capital for over two decades. Its three machis (spurs) jut out like ramparts, with the Sanjeevani Machi resembling a cobra\u0027s hood. The full traverse across all machis is a solid two-day walk.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Gunjavane",
+                              "coords":  [
+                                             73.68,
+                                             18.25
+                                         ],
+                              "altitudeM":  680
+                          },
+                          {
+                              "name":  "Chor Darwaja",
+                              "coords":  [
+                                             73.68,
+                                             18.26
+                                         ],
+                              "altitudeM":  1100
+                          },
+                          {
+                              "name":  "Padmavati Machi",
+                              "coords":  [
+                                             73.68,
+                                             18.27
+                                         ],
+                              "altitudeM":  1300
+                          },
+                          {
+                              "name":  "Balekilla",
+                              "coords":  [
+                                             73.69,
+                                             18.28
+                                         ],
+                              "altitudeM":  1376
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Gunjavane",
+                              "to":  "Padmavati Machi",
+                              "distanceKm":  8,
+                              "elevationM":  1300,
+                              "notes":  "Camp overnight at Padmavati."
+                          },
+                          {
+                              "day":  2,
+                              "from":  "Padmavati",
+                              "to":  "All machis and descend",
+                              "distanceKm":  8,
+                              "elevationM":  1376,
+                              "notes":  "Traverse Sanjeevani and Suvela machis."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.68,
+                                              18.25
+                                          ],
+                                          [
+                                              73.68,
+                                              18.26
+                                          ],
+                                          [
+                                              73.68,
+                                              18.27
+                                          ],
+                                          [
+                                              73.69,
+                                              18.28
+                                          ]
+                                      ]
+                  }
+    },
+    {
+        "slug":  "raigad",
+        "name":  "Raigad Fort",
+        "country":  "India",
+        "region":  "Maharashtra",
+        "startCoords":  [
+                            73.44,
+                            18.23
+                        ],
+        "distanceKm":  12,
+        "elevationGainM":  700,
+        "maxAltitudeM":  820,
+        "durationDays":  1,
+        "difficulty":  "Moderate",
+        "bestMonths":  [
+                           "September",
+                           "October",
+                           "November",
+                           "December",
+                           "January",
+                           "February",
+                           "March"
+                       ],
+        "permitInfo":  "ASI-protected site. Ropeway available from the base.",
+        "nearestTown":  "Mahad",
+        "howToReach":  "Drive from Mumbai or Pune to Pachad village; 1700 steps or the ropeway to the top.",
+        "safetyNotes":  [
+                            "The 1700-step monolith stairway is tiring; carry water.",
+                            "Monsoon steps are mossy."
+                        ],
+        "highlights":  [
+                           "Shivaji\u0027s coronation fort and capital",
+                           "Maha Darwaja, the grand entrance gate",
+                           "Hirakani Buruj and Takmak Tok viewpoints"
+                       ],
+        "tags":  [
+                     "cultural",
+                     "temple"
+                 ],
+        "description":  "Raigad was the capital of the Maratha empire after Shivaji\u0027s coronation in 1674. The hilltop plateau holds the ruins of the royal court, the Maha Darwaja, and the Takmak Tok execution point. A famous ropeway serves the fort today.",
+        "dataSource":  "Route approximate - based on known waypoints",
+        "waypoints":  [
+                          {
+                              "name":  "Pachad",
+                              "coords":  [
+                                             73.44,
+                                             18.23
+                                         ],
+                              "altitudeM":  300
+                          },
+                          {
+                              "name":  "Maha Darwaja",
+                              "coords":  [
+                                             73.44,
+                                             18.24
+                                         ],
+                              "altitudeM":  750
+                          },
+                          {
+                              "name":  "Raigad throne",
+                              "coords":  [
+                                             73.44,
+                                             18.25
+                                         ],
+                              "altitudeM":  820
+                          }
+                      ],
+        "itinerary":  [
+                          {
+                              "day":  1,
+                              "from":  "Pachad",
+                              "to":  "Raigad top and return",
+                              "distanceKm":  12,
+                              "elevationM":  820,
+                              "notes":  "Steps or ropeway; full fort circuit on top."
+                          }
+                      ],
+        "route":  {
+                      "type":  "LineString",
+                      "coordinates":  [
+                                          [
+                                              73.44,
+                                              18.23
+                                          ],
+                                          [
+                                              73.44,
+                                              18.24
+                                          ],
+                                          [
+                                              73.44,
+                                              18.25
+                                          ]
+                                      ]
+                  }
+    }
+]
