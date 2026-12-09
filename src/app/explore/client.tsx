@@ -199,7 +199,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [listHeight, setListHeight] = useState(600);
+  const [listHeight, setListHeight] = useState(800);
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
