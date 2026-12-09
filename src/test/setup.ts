@@ -28,6 +28,7 @@ vi.mock('maplibre-gl', () => {
     on = vi.fn();
     off = vi.fn();
     remove = vi.fn();
+    setStyle = vi.fn();
     getCanvas = vi.fn(() => ({ style: {} }));
     addControl = vi.fn();
     addSource = vi.fn();

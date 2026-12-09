@@ -80,12 +80,12 @@ describe('TrailMap', () => {
     expect(container.querySelector('[aria-label="Trail map"]')).toBeInTheDocument();
   });
 
-  it('shows the timeout error card after 12 seconds without a load event', async () => {
+  it('shows the timeout error card after 16 seconds without a load event', async () => {
     render(<TrailMap trails={trails} />);
 
     // Advance time by 12 seconds to trigger the timeout
     await act(async () => {
-      vi.advanceTimersByTime(12000);
+      vi.advanceTimersByTime(17000);
     });
 
     expect(screen.getByText(/map failed to load/i)).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('TrailMap', () => {
 
     // Trigger the timeout to show the error card
     await act(async () => {
-      vi.advanceTimersByTime(12000);
+      vi.advanceTimersByTime(17000);
     });
 
     expect(screen.getByText(/map failed to load/i)).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe('TrailMap', () => {
 
     // Clean up: advance past the new 12-second timeout so no timer leaks
     act(() => {
-      vi.advanceTimersByTime(12001);
+      vi.advanceTimersByTime(17001);
     });
   });
 

@@ -9,6 +9,7 @@ import type {
   ErrorEvent as MapErrorEvent,
   MapSourceDataEvent,
   RasterSourceSpecification,
+  StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { RotateCcw, LocateFixed, Maximize2, Mountain, Layers } from 'lucide-react';
@@ -40,6 +41,28 @@ const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
 ];
 
 const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
+// Guaranteed fallback style: plain OSM raster. Used if the primary style
+// fails to load so the map never stays blank.
+const OSM_FALLBACK_STYLE: StyleSpecification = {
+  version: 8,
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {
+    'osm-raster': {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap contributors',
+    },
+  },
+  layers: [
+    { id: 'osm-background', type: 'raster', source: 'osm-raster' },
+  ],
+};
+
+// The only font family OpenFreeMap's glyph server actually serves
+// (verified against the style's own symbol layers).
+const MAP_FONT_BOLD = ['Noto Sans Bold'];
 
 const DIFFICULTY_COLORS: Record<Difficulty, string> = {
   Easy: '#22c55e',
@@ -177,6 +200,8 @@ export default function TrailMap({
   }));
   const [terrain3d, setTerrain3d] = useState(false);
   const selectedPulseRef = useRef<maplibregl.Marker | null>(null);
+  // Set true the first time the map 'load' event fires; gates the 8s watchdog
+  const loadFiredRef = useRef(false);
 
   const { showToast } = useToast();
 
@@ -432,7 +457,7 @@ export default function TrailMap({
           layout: {
             'text-field': '{point_count_abbreviated}',
             'text-size': 13,
-            'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+            'text-font': MAP_FONT_BOLD,
           },
           paint: { 'text-color': '#ffffff' },
         });
@@ -617,32 +642,47 @@ export default function TrailMap({
 
     mapRef.current = map;
 
-    timeoutRef.current = setTimeout(() => {
-      if (!mapRef.current) return;
-      console.error(
-        '[TrailMap] Map failed to load within 12 seconds. ' +
-        'Worker URL: /maplibre-gl-worker.mjs — verify the file exists in /public. ' +
-        'Style URL: ' + OPENFREEMAP_STYLE
-      );
-      setLoadFailed(true);
-    }, 12000);
-
     map.on('error', (e: MapErrorEvent) => {
-      console.error('[TrailMap] MapLibre error:', e.error?.message ?? e, (e as unknown as { sourceId?: string }).sourceId ?? '');
+      const err = e.error as { message?: string; url?: string } | undefined;
+      console.error(
+        '[TrailMap] MAP ERROR:', err?.message ?? e,
+        '| sourceId:', (e as unknown as { sourceId?: string }).sourceId ?? '',
+        '| url:', err?.url ?? ''
+      );
     });
 
+    let fellBack = false;
+
     const onLoad = () => {
+      loadFiredRef.current = true;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
       }
       setMapLoaded(true);
-
       map.resize();
 
+      // Diagnostic: confirm the container and canvas have sane dimensions
+      const el = containerRef.current;
+      const canvas = map.getCanvas();
+      console.info(
+        '[TrailMap] loaded. container:', el?.clientWidth + 'x' + el?.clientHeight,
+        'canvas:', canvas.width + 'x' + canvas.height,
+        fellBack ? '(OSM fallback style)' : '(primary style)'
+      );
+
+      // Debounced, change-guarded resize: only when the wrapper's measured
+      // size actually changes. Prevents any resize feedback loop.
       if (containerRef.current) {
-        resizeObserverRef.current = new ResizeObserver(() => {
-          mapRef.current?.resize();
+        let lastW = -1, lastH = -1;
+        let raf = 0;
+        resizeObserverRef.current = new ResizeObserver((entries) => {
+          const box = entries[0]?.contentRect;
+          if (!box) return;
+          if (Math.abs(box.width - lastW) < 1 && Math.abs(box.height - lastH) < 1) return;
+          lastW = box.width; lastH = box.height;
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => mapRef.current?.resize());
         });
         resizeObserverRef.current.observe(containerRef.current);
       }
@@ -661,7 +701,7 @@ export default function TrailMap({
       setupSelectedRoute(map, selectedTrailSlug);
     };
 
-    // Re-add all custom layers after any style change (satellite switch, etc.)
+    // Re-add all custom layers after any style change (satellite switch, fallback)
     const onStyleLoad = () => {
       if (!map.isStyleLoaded()) return;
       setupTrailLayers(map);
@@ -670,6 +710,26 @@ export default function TrailMap({
 
     map.on('load', onLoad);
     map.on('style.load', onStyleLoad);
+
+    // 8s watchdog: if 'load' never fired, try the OSM fallback style once,
+    // then show a visible error card if even that fails.
+    timeoutRef.current = setTimeout(() => {
+      if (!mapRef.current || loadFiredRef.current) return;
+      if (!fellBack) {
+        fellBack = true;
+        console.warn('[TrailMap] Primary style did not load within 8s. Falling back to OSM raster style.');
+        try { map.setStyle(OSM_FALLBACK_STYLE); } catch (err) { console.error('[TrailMap] setStyle fallback failed:', err); }
+        // Give the fallback style another 8s
+        timeoutRef.current = setTimeout(() => {
+          if (!mapRef.current || loadFiredRef.current) return;
+          console.error(
+            '[TrailMap] Map failed to load even with OSM fallback. ' +
+            'Primary style URL: ' + OPENFREEMAP_STYLE
+          );
+          setLoadFailed(true);
+        }, 8000);
+      }
+    }, 8000);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && popupRef.current) {
@@ -693,6 +753,7 @@ export default function TrailMap({
       map.off('style.load', onStyleLoad);
       map.remove();
       mapRef.current = null;
+      loadFiredRef.current = false;
       accuracyLayerAddedRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -895,10 +956,20 @@ export default function TrailMap({
   }
 
   return (
-    <div className={`relative ${className}`} style={{ height }}>
+    <div
+      className={className}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: height,
+        minHeight: '400px',
+        overflow: 'hidden',
+      }}
+    >
+      {/* Map canvas container — absolutely positioned so it can never inflate its parent */}
       <div
         ref={containerRef}
-        className="w-full h-full"
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         role="region"
         aria-label="Trail map"
       />

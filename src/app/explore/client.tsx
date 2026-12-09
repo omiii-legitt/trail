@@ -544,7 +544,9 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   // ---- render ----
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-[var(--sidebar)]">
+    // Explicit height: viewport minus the global navbar (h-16 = 4rem).
+    // This bounds every child; no flex-size feedback is possible.
+    <div className="flex flex-col h-[calc(100dvh-4rem)] overflow-hidden bg-[var(--sidebar)]">
       {/* Mobile list/map toggle bar */}
       <div className="flex lg:hidden flex-shrink-0 items-center justify-between px-4 py-2 border-b border-[var(--border)] bg-[var(--card)]">
         <span className="text-sm font-medium text-[var(--foreground)]">
@@ -577,7 +579,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
 
       <div className="flex flex-1 overflow-hidden">
         {/* LEFT PANE: search + quick chips + sort + list (desktop & mobile list) */}
-        <div className={`${mobileView === 'list' ? 'flex' : 'hidden lg:flex'} flex-col w-full lg:w-[440px] lg:flex-shrink-0 border-r border-[var(--border)] bg-[var(--card)]`}>
+        <div className={`${mobileView === 'list' ? 'flex' : 'hidden lg:flex'} flex-col w-full lg:w-[440px] lg:flex-shrink-0 min-w-0 border-r border-[var(--border)] bg-[var(--card)]`}>
           {/* Search input */}
           <div className="relative p-3 border-b border-[var(--border)]">
             <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)] pointer-events-none" />
@@ -709,13 +711,12 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
         </div>
 
         {/* RIGHT PANE: map fills remaining space (desktop & mobile map) */}
-        <div className={`${mobileView === 'map' ? 'flex' : 'hidden lg:flex'} flex-1 relative`}>
+        <div className={`${mobileView === 'map' ? 'flex' : 'hidden lg:flex'} flex-1 relative min-h-0 min-w-0`}>
           <TrailMap
             trails={filteredTrails}
             selectedTrailSlug={selectedSlug}
             onTrailSelect={handleTrailSelect}
             height="100%"
-            className="absolute inset-0"
             fitBoundsOnTrailsChange={true}
           />
         </div>
