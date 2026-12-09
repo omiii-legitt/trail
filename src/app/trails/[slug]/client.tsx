@@ -4,19 +4,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, ReferenceLine,
 } from 'recharts';
+import {
+  Ruler, TrendingUp, Mountain, Clock, Zap,
+  MapPin, Map, Share2, Download,
+} from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { TrailMap } from '@/components/map';
 import TrailCard from '@/components/trail/TrailCard';
 import WeatherWidget from '@/components/trail/WeatherWidget';
+import MountainIllustration from '@/components/trail/MountainIllustration';
 import { generateGPX } from '@/lib/gpx';
 import { createClient } from '@/lib/supabase/client';
 
@@ -230,26 +229,9 @@ function ShareButton({ trail }: { trail: Trail }) {
       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm"
     >
       {copied ? (
-        <>✅ Link copied</>
+        <><Share2 className="w-4 h-4" aria-hidden="true" /> Link copied</>
       ) : (
-        <>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-            />
-          </svg>
-          Share
-        </>
+        <><Share2 className="w-4 h-4" aria-hidden="true" /> Share</>
       )}
     </button>
   );
@@ -720,22 +702,29 @@ export default function TrailDetailClient({
       <div
         className={`relative h-72 md:h-96 w-full bg-gradient-to-br ${GRADIENT_BY_DIFFICULTY[trail.difficulty]} overflow-hidden`}
       >
-        {/* Decorative image placeholder using next/image with a blurred data URL */}
-        <Image
-          src={`data:image/svg+xml;base64,${Buffer.from(
-            `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#166534"/><stop offset="100%" stop-color="#14532d"/></linearGradient></defs><rect width="1200" height="600" fill="url(#g)"/></svg>`,
-          ).toString('base64')}`}
-          alt=""
-          fill
-          className="object-cover opacity-30"
-          aria-hidden="true"
-          blurDataURL={`data:image/svg+xml;base64,${Buffer.from(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#166534"/></svg>',
-          ).toString('base64')}`}
-          placeholder="blur"
-        />
+        {/* Photo from Wikimedia Commons, or inline SVG mountain illustration */}
+        {trail.imageUrl ? (
+          <Image
+            src={trail.imageUrl}
+            alt={`${trail.name} — ${trail.region}`}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+        ) : (
+          <MountainIllustration
+            difficulty={trail.difficulty}
+            className="absolute inset-0 w-full h-full"
+            ariaLabel={`Mountain landscape for ${trail.name}`}
+          />
+        )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+        {/* Dark gradient overlay so text stays readable */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+
+        {/* Difficulty tint */}
+        <div className={`absolute inset-0 opacity-20 bg-gradient-to-br ${GRADIENT_BY_DIFFICULTY[trail.difficulty]}`} />
 
         <div className="absolute bottom-0 left-0 right-0 p-6">
           <div className="max-w-5xl mx-auto">
@@ -744,16 +733,11 @@ export default function TrailDetailClient({
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white">
                 {trail.region}, {trail.country}
               </span>
-              <span
-                className={`text-xs font-semibold px-2.5 py-1 rounded-full ${DIFFICULTY_COLORS[trail.difficulty]}`}
-              >
+              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${DIFFICULTY_COLORS[trail.difficulty]}`}>
                 {trail.difficulty}
               </span>
               {trail.tags.slice(0, 3).map((tag) => (
-                <span
-                  key={tag}
-                  className="text-xs px-2 py-1 rounded-full bg-white/10 backdrop-blur-sm text-white/80"
-                >
+                <span key={tag} className="text-xs px-2 py-1 rounded-full bg-white/10 backdrop-blur-sm text-white/80">
                   {tag}
                 </span>
               ))}
@@ -767,25 +751,27 @@ export default function TrailDetailClient({
             {/* Action row */}
             <div className="flex flex-wrap gap-2">
               <ShareButton trail={trail} />
-              <a
-                href={googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm"
-              >
-                📍 Google Maps
+              <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm">
+                <MapPin className="w-4 h-4" aria-hidden="true" /> Google Maps
               </a>
-              <a
-                href={osmAndUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm"
-              >
-                🗺️ OsmAnd
+              <a href={osmAndUrl} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm">
+                <Map className="w-4 h-4" aria-hidden="true" /> Open in OsmAnd
               </a>
             </div>
           </div>
         </div>
+
+        {/* Photo attribution (only when a Wikimedia photo is used) */}
+        {trail.imageUrl && trail.imageCredit && (
+          <div className="absolute bottom-1 right-2 z-10">
+            <a href={trail.imageSourceUrl ?? '#'} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] text-white/60 hover:text-white/90 backdrop-blur-sm transition-colors">
+              Photo: {trail.imageCredit}{trail.imageLicense ? `, ${trail.imageLicense}` : ''}, via Wikimedia Commons
+            </a>
+          </div>
+        )}
       </div>
 
       {/* ------------------------------------------------------------------ */}
@@ -795,33 +781,16 @@ export default function TrailDetailClient({
         <div className="max-w-5xl mx-auto px-4 py-4">
           <div className="grid grid-cols-5 gap-2 text-center">
             {[
-              { icon: '📏', label: 'Distance', value: `${trail.distanceKm} km` },
-              {
-                icon: '⬆️',
-                label: 'Elevation gain',
-                value: `${trail.elevationGainM.toLocaleString()} m`,
-              },
-              {
-                icon: '🏔️',
-                label: 'Max altitude',
-                value: `${trail.maxAltitudeM.toLocaleString()} m`,
-              },
-              { icon: '📅', label: 'Duration', value: `${trail.durationDays} days` },
-              { icon: '⚡', label: 'Difficulty', value: trail.difficulty },
+              { icon: <Ruler className="w-5 h-5" aria-hidden="true" />, label: 'Distance', value: `${trail.distanceKm} km` },
+              { icon: <TrendingUp className="w-5 h-5" aria-hidden="true" />, label: 'Elevation gain', value: `${trail.elevationGainM.toLocaleString()} m` },
+              { icon: <Mountain className="w-5 h-5" aria-hidden="true" />, label: 'Max altitude', value: `${trail.maxAltitudeM.toLocaleString()} m` },
+              { icon: <Clock className="w-5 h-5" aria-hidden="true" />, label: 'Duration', value: `${trail.durationDays} days` },
+              { icon: <Zap className="w-5 h-5" aria-hidden="true" />, label: 'Difficulty', value: trail.difficulty },
             ].map(({ icon, label, value }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center gap-1 p-2 rounded-xl bg-gray-50 dark:bg-gray-700"
-              >
-                <span className="text-2xl" aria-hidden="true">
-                  {icon}
-                </span>
-                <span className="text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight">
-                  {value}
-                </span>
-                <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
-                  {label}
-                </span>
+              <div key={label} className="flex flex-col items-center gap-1 p-2 rounded-xl bg-gray-50 dark:bg-gray-700">
+                <span className="text-forest-600 dark:text-forest-400">{icon}</span>
+                <span className="text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight">{value}</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400 leading-tight">{label}</span>
               </div>
             ))}
           </div>
@@ -1094,27 +1063,13 @@ export default function TrailDetailClient({
         )}
 
         {/* ---- GPX download ---- */}
-        <Section id="gpx" title="GPX download" icon="📥">
+        <Section id="gpx" title="GPX download" icon="gpx">
           <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={() => downloadGPX(trail)}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-lg font-medium transition-colors shadow-sm"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                />
-              </svg>
+              <Download className="w-5 h-5" aria-hidden="true" />
               Download {trail.slug}.gpx
             </button>
             <p className="text-sm text-gray-500 dark:text-gray-400">

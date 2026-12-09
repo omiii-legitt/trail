@@ -189,7 +189,6 @@ export default function TrailMap({
   const [mountKey, setMountKey] = useState(0);
   const [layerSwitcherOpen, setLayerSwitcherOpen] = useState(false);
   const [layers, setLayers] = useState<LayerState>(() => ({
-    // Restore persisted base layer; default openfreemap
     base: (() => {
       if (typeof window === 'undefined') return 'openfreemap' as BaseLayerId;
       const saved = window.localStorage.getItem('trailmap-base-layer');
@@ -200,10 +199,33 @@ export default function TrailMap({
   }));
   const [terrain3d, setTerrain3d] = useState(false);
   const selectedPulseRef = useRef<maplibregl.Marker | null>(null);
-  // Set true the first time the map 'load' event fires; gates the 8s watchdog
   const loadFiredRef = useRef(false);
+  // Track whether the style is fully loaded. Set false before setStyle, true on style.load.
+  const styleReadyRef = useRef(false);
+  // Queue of callbacks waiting for the next style.load
+  const styleQueue = useRef<Array<() => void>>([]);
 
   const { showToast } = useToast();
+
+  // ---------------------------------------------------------------------------
+  // whenStyleReady — routes ALL map mutations safely
+  // If style is loaded: runs fn immediately in try/catch.
+  // Otherwise: queues fn once; deduped by reference on styleQueue.
+  // ---------------------------------------------------------------------------
+  const whenStyleReady = useCallback((map: Map, fn: () => void) => {
+    const run = () => {
+      try { fn(); }
+      catch (err) { console.error('[TrailMap] style mutation error:', (err as Error).message, err); }
+    };
+    if (map.isStyleLoaded() && styleReadyRef.current) {
+      run();
+    } else {
+      // Avoid duplicate queuing of the same function reference
+      if (!styleQueue.current.includes(fn)) {
+        styleQueue.current.push(fn);
+      }
+    }
+  }, []);
 
   // -------------------------------------------------------------------------
   // Layer management helpers
@@ -232,6 +254,7 @@ export default function TrailMap({
 
   const addWaymarked = useCallback(
     (map: Map) => {
+      if (!map.isStyleLoaded()) return;
       if (map.getSource('waymarked-source')) return;
       map.addSource('waymarked-source', {
         type: 'raster',
@@ -262,6 +285,7 @@ export default function TrailMap({
 
   const addTerrain = useCallback(
     (map: Map) => {
+      if (!map.isStyleLoaded()) return;
       if (map.getSource('terrain-dem')) return;
       map.addSource('terrain-dem', {
         type: 'raster-dem',
@@ -311,6 +335,7 @@ export default function TrailMap({
 
   const switchBaseLayer = useCallback(
     (map: Map, base: BaseLayerId) => {
+      if (!map.isStyleLoaded()) return; // guard: called via whenStyleReady, but be safe
       removeRasterBase(map);
       removeLabelsOverlay(map);
       if (base === 'openfreemap') return;
@@ -655,6 +680,7 @@ export default function TrailMap({
 
     const onLoad = () => {
       loadFiredRef.current = true;
+      styleReadyRef.current = true;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
@@ -701,9 +727,16 @@ export default function TrailMap({
       setupSelectedRoute(map, selectedTrailSlug);
     };
 
-    // Re-add all custom layers after any style change (satellite switch, fallback)
+    // Re-add all custom layers after any style change and flush the queue
     const onStyleLoad = () => {
       if (!map.isStyleLoaded()) return;
+      styleReadyRef.current = true;
+      // Flush queued mutations
+      const queued = styleQueue.current.splice(0);
+      queued.forEach((fn) => {
+        try { fn(); }
+        catch (err) { console.error('[TrailMap] queued mutation error:', (err as Error).message); }
+      });
       setupTrailLayers(map);
       setupSelectedRoute(map, selectedTrailSlug);
     };
@@ -718,6 +751,8 @@ export default function TrailMap({
       if (!fellBack) {
         fellBack = true;
         console.warn('[TrailMap] Primary style did not load within 8s. Falling back to OSM raster style.');
+        styleReadyRef.current = false;
+        styleQueue.current = [];
         try { map.setStyle(OSM_FALLBACK_STYLE); } catch (err) { console.error('[TrailMap] setStyle fallback failed:', err); }
         // Give the fallback style another 8s
         timeoutRef.current = setTimeout(() => {
@@ -754,6 +789,8 @@ export default function TrailMap({
       map.remove();
       mapRef.current = null;
       loadFiredRef.current = false;
+      styleReadyRef.current = false;
+      styleQueue.current = [];
       accuracyLayerAddedRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -766,56 +803,58 @@ export default function TrailMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    setupTrailLayers(map);
-    if (fitBoundsOnTrailsChange && trails.length > 0) {
-      fitToTrails(map);
-    }
+    whenStyleReady(map, () => setupTrailLayers(map));
+    if (fitBoundsOnTrailsChange && trails.length > 0) fitToTrails(map);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trails, mapLoaded, fitBoundsOnTrailsChange, setupTrailLayers]);
+  }, [trails, mapLoaded, fitBoundsOnTrailsChange, setupTrailLayers, whenStyleReady]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    setupSelectedRoute(map, selectedTrailSlug);
-
-    // Pulsing ring marker at the selected trail's start point
-    selectedPulseRef.current?.remove();
-    selectedPulseRef.current = null;
-    if (selectedTrailSlug) {
-      const trail = trails.find((t) => t.slug === selectedTrailSlug);
-      if (trail) {
-        const el = document.createElement('div');
-        el.className = 'trail-pulse-marker';
-        const dot = document.createElement('span');
-        el.appendChild(dot);
-        selectedPulseRef.current = new maplibregl.Marker({ element: el })
-          .setLngLat(trail.startCoords as [number, number])
-          .addTo(map);
+    const slug = selectedTrailSlug;
+    whenStyleReady(map, () => {
+      setupSelectedRoute(map, slug);
+      selectedPulseRef.current?.remove();
+      selectedPulseRef.current = null;
+      if (slug) {
+        const trail = trails.find((t) => t.slug === slug);
+        if (trail) {
+          const el = document.createElement('div');
+          el.className = 'trail-pulse-marker';
+          const dot = document.createElement('span');
+          el.appendChild(dot);
+          selectedPulseRef.current = new maplibregl.Marker({ element: el })
+            .setLngLat(trail.startCoords as [number, number])
+            .addTo(map);
+        }
       }
-    }
-  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, trails]);
+    });
+  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, trails, whenStyleReady]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    // Persist the chosen base layer
     if (typeof window !== 'undefined') {
       window.localStorage.setItem('trailmap-base-layer', layers.base);
     }
-    switchBaseLayer(map, layers.base);
-    if (layers.waymarked) addWaymarked(map); else removeWaymarked(map);
-    if (layers.terrain) addTerrain(map); else removeTerrain(map);
-  }, [layers, mapLoaded, switchBaseLayer, addWaymarked, removeWaymarked, addTerrain, removeTerrain]);
+    whenStyleReady(map, () => {
+      switchBaseLayer(map, layers.base);
+      if (layers.waymarked) addWaymarked(map); else removeWaymarked(map);
+      if (layers.terrain) addTerrain(map); else removeTerrain(map);
+    });
+  }, [layers, mapLoaded, whenStyleReady, switchBaseLayer, addWaymarked, removeWaymarked, addTerrain, removeTerrain]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    if (terrain3d && map.getSource('terrain-dem')) {
-      map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
-    } else {
-      map.setTerrain(null);
-    }
-  }, [terrain3d, mapLoaded]);
+    whenStyleReady(map, () => {
+      if (terrain3d && map.getSource('terrain-dem')) {
+        map.setTerrain({ source: 'terrain-dem', exaggeration: 1.5 });
+      } else {
+        try { map.setTerrain(null); } catch { /* safe no-op */ }
+      }
+    });
+  }, [terrain3d, mapLoaded, whenStyleReady]);
 
   // -------------------------------------------------------------------------
   // Control handlers

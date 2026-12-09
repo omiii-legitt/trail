@@ -57,4 +57,9 @@ export interface Trail {
   dataSource: string;
   waypoints: TrailWaypoint[];
   itinerary: ItineraryDay[];
+  // Optional Wikimedia photo fields — added by scripts/fetch-trail-images.ts
+  imageUrl?: string;
+  imageCredit?: string;   // e.g. "Foo Bar"
+  imageLicense?: string;  // e.g. "CC BY-SA 4.0"
+  imageSourceUrl?: string; // Wikimedia Commons page URL
 }
