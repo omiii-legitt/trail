@@ -1,7 +1,15 @@
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Ruler, TrendingUp, Clock, MapPin } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
+import MountainIllustration from '@/components/trail/MountainIllustration';
+
+// Derive a 400px card thumbnail from the 1920px imageThumbUrl by replacing the width segment.
+// Wikimedia thumb URLs: .../thumb/{hash}/{file}/NNNpx-{file}
+function cardThumb(url: string): string {
+  return url.replace(/\/\d+px-/, '/400px-');
+}
 
 const DIFFICULTY_BADGE: Record<Difficulty, string> = {
   Easy:     'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300',
@@ -48,19 +56,37 @@ export default function TrailCard({ trail, variant = 'full', selected = false, o
         }`}
         aria-current={selected ? 'true' : undefined}
       >
-        {/* Difficulty dot */}
-        <span className={`mt-1.5 flex-shrink-0 w-2.5 h-2.5 rounded-full ${DIFFICULTY_DOT[trail.difficulty]}`}
-          aria-label={`${trail.difficulty} difficulty`} />
+        {/* 48×48 thumbnail or difficulty dot */}
+        {trail.imageThumbUrl ? (
+          <div className="flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden relative mt-0.5">
+            <Image
+              src={cardThumb(trail.imageThumbUrl)}
+              alt=""
+              fill
+              sizes="48px"
+              className="object-cover"
+              loading="lazy"
+              aria-hidden="true"
+            />
+          </div>
+        ) : (
+          <div className="flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden mt-0.5">
+            <MountainIllustration difficulty={trail.difficulty} ariaLabel="" />
+          </div>
+        )}
 
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-0.5">
-            <Link
-              href={`/trails/${trail.slug}`}
-              className="font-semibold text-[var(--card-fg)] text-sm leading-tight hover:text-forest-600 dark:hover:text-forest-400 transition-colors truncate"
-              onClick={e => e.stopPropagation()}
-            >
-              {trail.name}
-            </Link>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className={`flex-shrink-0 w-2 h-2 rounded-full ${DIFFICULTY_DOT[trail.difficulty]}`} aria-label={`${trail.difficulty}`} />
+              <Link
+                href={`/trails/${trail.slug}`}
+                className="font-semibold text-[var(--card-fg)] text-sm leading-tight hover:text-forest-600 dark:hover:text-forest-400 transition-colors truncate"
+                onClick={e => e.stopPropagation()}
+              >
+                {trail.name}
+              </Link>
+            </div>
             <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${DIFFICULTY_BADGE[trail.difficulty]}`}>
               {trail.difficulty}
             </span>
@@ -110,8 +136,23 @@ export default function TrailCard({ trail, variant = 'full', selected = false, o
           : 'border-[var(--border)] hover:border-forest-400'
       } bg-[var(--card)]`}
     >
-      {/* Top colour bar */}
-      <div className={`h-1 ${DIFFICULTY_BAR[trail.difficulty]}`} />
+      {/* Card thumbnail — 160px tall, lazy-loaded. Falls back to SVG illustration. */}
+      <div className="relative h-32 w-full overflow-hidden">
+        {trail.imageThumbUrl ? (
+          <Image
+            src={cardThumb(trail.imageThumbUrl)}
+            alt={trail.name}
+            fill
+            sizes="(max-width: 768px) 100vw, 400px"
+            className="object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <MountainIllustration difficulty={trail.difficulty} ariaLabel={`Mountain landscape for ${trail.name}`} />
+        )}
+        {/* Difficulty bar on top of image */}
+        <div className={`absolute bottom-0 left-0 right-0 h-1 ${DIFFICULTY_BAR[trail.difficulty]}`} />
+      </div>
 
       <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-1">

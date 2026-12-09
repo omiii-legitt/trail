@@ -19,6 +19,13 @@ const nextConfig: NextConfig = {
         hostname: "upload.wikimedia.org",
         pathname: "/wikipedia/commons/**",
       },
+      {
+        // Wikimedia thumbnail server (thumb.wikimedia.org/wikipedia/commons/thumb/...)
+        // Used for scaled card thumbnails derived from imageThumbUrl on Trail objects.
+        protocol: "https",
+        hostname: "thumb.wikimedia.org",
+        pathname: "/wikipedia/commons/**",
+      },
     ],
   },
   async headers() {

@@ -59,7 +59,8 @@ export interface Trail {
   itinerary: ItineraryDay[];
   // Optional Wikimedia photo fields — added by scripts/fetch-trail-images.ts
   imageUrl?: string;
-  imageCredit?: string;   // e.g. "Foo Bar"
-  imageLicense?: string;  // e.g. "CC BY-SA 4.0"
+  imageThumbUrl?: string;  // 1920px thumb on thumb.wikimedia.org (from image_thumb_url column)
+  imageCredit?: string;    // e.g. "Foo Bar"
+  imageLicense?: string;   // e.g. "CC BY-SA 4.0"
   imageSourceUrl?: string; // Wikimedia Commons page URL
 }
