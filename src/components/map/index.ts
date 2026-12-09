@@ -18,6 +18,7 @@ const TrailMapInner = dynamic(() => import('./TrailMap'), {
 export function TrailMap(props: TrailMapProps) {
   return React.createElement(
     MapErrorBoundary,
-    { height: props.height, children: React.createElement(TrailMapInner, props) }
+    { height: props.height },
+    React.createElement(TrailMapInner, props)
   );
 }

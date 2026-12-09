@@ -5,10 +5,10 @@ import React from 'react';
 interface State { hasError: boolean; message: string; }
 
 export class MapErrorBoundary extends React.Component<
-  { children: React.ReactNode; height?: string },
+  { children?: React.ReactNode; height?: string },
   State
 > {
-  constructor(props: { children: React.ReactNode; height?: string }) {
+  constructor(props: { children?: React.ReactNode; height?: string }) {
     super(props);
     this.state = { hasError: false, message: '' };
   }
