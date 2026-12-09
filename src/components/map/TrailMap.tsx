@@ -214,12 +214,14 @@ export default function TrailMap({
         tileSize: 256,
         attribution: '© Waymarked Trails',
       });
-      map.addLayer({
-        id: 'waymarked-layer',
-        type: 'raster',
-        source: 'waymarked-source',
-        paint: { 'raster-opacity': 0.8 },
-      });
+      if (!map.getLayer('waymarked-layer')) {
+        map.addLayer({
+          id: 'waymarked-layer',
+          type: 'raster',
+          source: 'waymarked-source',
+          paint: { 'raster-opacity': 0.8 },
+        });
+      }
       const handler = (e: MapErrorEvent) => {
         if (String(e.error?.message ?? '').includes('waymarked')) {
           removeWaymarked(map);
@@ -249,19 +251,21 @@ export default function TrailMap({
       const style = map.getStyle();
       const firstSymbolLayer = style.layers.find((l) => l.type === 'symbol')?.id;
 
-      map.addLayer(
-        {
-          id: 'hillshade-layer',
-          type: 'hillshade',
-          source: 'terrain-dem',
-          paint: {
-            'hillshade-shadow-color': '#473B24',
-            'hillshade-illumination-direction': 335,
-            'hillshade-exaggeration': 0.5,
+      if (!map.getLayer('hillshade-layer')) {
+        map.addLayer(
+          {
+            id: 'hillshade-layer',
+            type: 'hillshade',
+            source: 'terrain-dem',
+            paint: {
+              'hillshade-shadow-color': '#473B24',
+              'hillshade-illumination-direction': 335,
+              'hillshade-exaggeration': 0.5,
+            },
           },
-        },
-        firstSymbolLayer
-      );
+          firstSymbolLayer
+        );
+      }
 
       const handler = (e: MapSourceDataEvent) => {
         if (e.sourceId === 'terrain-dem') {
@@ -303,39 +307,47 @@ export default function TrailMap({
         },
       };
 
-      map.addSource('raster-base-source', sources[base]);
+      if (!map.getSource('raster-base-source')) {
+        map.addSource('raster-base-source', sources[base]);
+      }
       const firstLayerId = map.getStyle().layers[0]?.id;
-      map.addLayer(
-        {
-          id: 'raster-base-layer',
-          type: 'raster',
-          source: 'raster-base-source',
-          paint: { 'raster-opacity': 1 },
-        },
-        firstLayerId
-      );
+      if (!map.getLayer('raster-base-layer')) {
+        map.addLayer(
+          {
+            id: 'raster-base-layer',
+            type: 'raster',
+            source: 'raster-base-source',
+            paint: { 'raster-opacity': 1 },
+          },
+          firstLayerId
+        );
+      }
 
       // Hybrid: place/street labels over satellite imagery (free Esri reference layer)
       if (base === 'esri-satellite') {
-        map.addSource('labels-overlay-source', {
-          type: 'raster',
-          tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-          ],
-          tileSize: 256,
-          attribution: 'Labels © Esri',
-        });
+        if (!map.getSource('labels-overlay-source')) {
+          map.addSource('labels-overlay-source', {
+            type: 'raster',
+            tiles: [
+              'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+            ],
+            tileSize: 256,
+            attribution: 'Labels © Esri',
+          });
+        }
         const style = map.getStyle();
         const firstSymbol = style.layers.find((l) => l.type === 'symbol')?.id;
-        map.addLayer(
-          {
-            id: 'labels-overlay-layer',
-            type: 'raster',
-            source: 'labels-overlay-source',
-            paint: { 'raster-opacity': 0.95 },
-          },
-          firstSymbol
-        );
+        if (!map.getLayer('labels-overlay-layer')) {
+          map.addLayer(
+            {
+              id: 'labels-overlay-layer',
+              type: 'raster',
+              source: 'labels-overlay-source',
+              paint: { 'raster-opacity': 0.95 },
+            },
+            firstSymbol
+          );
+        }
       }
 
       const handler = (e: MapErrorEvent) => {
@@ -361,8 +373,10 @@ export default function TrailMap({
 
   const setupTrailLayers = useCallback(
     (map: Map) => {
+      if (!map.isStyleLoaded()) return;
       const geojson = trailsToGeoJSON(trails);
 
+      // Idempotent: update data if source exists, create everything if it doesn't
       if (map.getSource('trails-source')) {
         (map.getSource('trails-source') as GeoJSONSource).setData(geojson);
         return;
@@ -376,84 +390,68 @@ export default function TrailMap({
         clusterRadius: 50,
       });
 
-      map.addLayer({
-        id: 'trails-clusters',
-        type: 'circle',
-        source: 'trails-source',
-        filter: ['has', 'point_count'],
-        paint: {
-          // Refined cluster: cohesive green scale by count, soft halo + solid core
-          'circle-color': [
-            'step',
-            ['get', 'point_count'],
-            '#a7e3bd',   // 1-4: soft green
-            5,
-            '#52b788',   // 5-14: mid green
-            15,
-            '#2d6a4f',   // 15+: deep green
-          ],
-          'circle-radius': [
-            'step',
-            ['get', 'point_count'],
-            15,          // small
-            5,
-            20,          // medium (capped growth)
-            15,
-            25,          // large (cap)
-          ],
-          'circle-stroke-width': 2,
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-opacity': 0.9,
-        },
-      });
-
-      // Translucent outer halo ring behind each cluster
-      map.addLayer({
-        id: 'trails-clusters-halo',
-        type: 'circle',
-        source: 'trails-source',
-        filter: ['has', 'point_count'],
-        paint: {
-          'circle-color': '#52b788',
-          'circle-opacity': 0.18,
-          'circle-radius': [
-            'step',
-            ['get', 'point_count'],
-            22, 5, 28, 15, 34,
-          ],
-        },
-      });
-      // Re-order: halo must render BEFORE the core cluster layer
-      if (map.getLayer('trails-clusters')) {
-        map.moveLayer('trails-clusters-halo', 'trails-clusters');
+      if (!map.getLayer('trails-clusters-halo')) {
+        map.addLayer({
+          id: 'trails-clusters-halo',
+          type: 'circle',
+          source: 'trails-source',
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': '#52b788',
+            'circle-opacity': 0.18,
+            'circle-radius': ['step', ['get', 'point_count'], 22, 5, 28, 15, 34],
+          },
+        });
       }
 
-      map.addLayer({
-        id: 'trails-cluster-count',
-        type: 'symbol',
-        source: 'trails-source',
-        filter: ['has', 'point_count'],
-        layout: {
-          'text-field': '{point_count_abbreviated}',
-          'text-size': 13,
-          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
-        },
-        paint: { 'text-color': '#ffffff' },
-      });
+      if (!map.getLayer('trails-clusters')) {
+        map.addLayer({
+          id: 'trails-clusters',
+          type: 'circle',
+          source: 'trails-source',
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': [
+              'step', ['get', 'point_count'],
+              '#a7e3bd', 5, '#52b788', 15, '#2d6a4f',
+            ],
+            'circle-radius': ['step', ['get', 'point_count'], 15, 5, 20, 15, 25],
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-opacity': 0.9,
+          },
+        });
+      }
 
-      map.addLayer({
-        id: 'trails-pins',
-        type: 'circle',
-        source: 'trails-source',
-        filter: ['!', ['has', 'point_count']],
-        paint: {
-          'circle-color': ['get', 'color'],
-          // ~14px marker: radius 7 with 2px white stroke
-          'circle-radius': 7,
-          'circle-stroke-width': 2,
-          'circle-stroke-color': '#ffffff',
-        },
-      });
+      if (!map.getLayer('trails-cluster-count')) {
+        map.addLayer({
+          id: 'trails-cluster-count',
+          type: 'symbol',
+          source: 'trails-source',
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': '{point_count_abbreviated}',
+            'text-size': 13,
+            'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+          },
+          paint: { 'text-color': '#ffffff' },
+        });
+      }
+
+      if (!map.getLayer('trails-pins')) {
+        map.addLayer({
+          id: 'trails-pins',
+          type: 'circle',
+          source: 'trails-source',
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-color': ['get', 'color'],
+            'circle-radius': 7,
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#ffffff',
+          },
+        });
+      }
 
       map.on('mouseenter', 'trails-pins', (e: MapLayerMouseEvent) => {
         map.getCanvas().style.cursor = 'pointer';
@@ -475,9 +473,9 @@ export default function TrailMap({
             `<div class="p-2 text-sm">
               <div class="font-semibold text-gray-900 mb-1">${props.name}</div>
               <div class="text-gray-600 space-y-0.5">
-                <div>⚡ ${props.difficulty}</div>
-                <div>📏 ${props.distanceKm} km</div>
-                <div>⬆️ ${props.elevationGainM} m gain</div>
+                <div>${props.difficulty}</div>
+                <div>${props.distanceKm} km</div>
+                <div>+${props.elevationGainM} m</div>
               </div>
             </div>`
           )
@@ -512,74 +510,79 @@ export default function TrailMap({
               zoom: zoom ?? map.getZoom() + 2,
             });
           })
-          .catch(() => {
-            // ignore
-          });
+          .catch(() => {});
       });
 
-      map.on('mouseenter', 'trails-clusters', () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-      map.on('mouseleave', 'trails-clusters', () => {
-        map.getCanvas().style.cursor = '';
-      });
+      map.on('mouseenter', 'trails-clusters', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'trails-clusters', () => { map.getCanvas().style.cursor = ''; });
     },
     [trails, onTrailSelect]
   );
 
   const setupSelectedRoute = useCallback(
     (map: Map, slug: string | undefined) => {
-      ['selected-route', 'selected-route-casing', 'selected-waypoints'].forEach((id) => {
-        if (map.getLayer(id)) map.removeLayer(id);
-        if (map.getSource(id)) map.removeSource(id);
-      });
+      if (!map.isStyleLoaded()) return;
 
-      if (!slug) return;
+      if (!slug) {
+        // Remove route layers/sources only if they exist
+        ['selected-route', 'selected-route-casing', 'selected-waypoints'].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+          if (map.getSource(id)) map.removeSource(id);
+        });
+        return;
+      }
+
       const trail = trails.find((t) => t.slug === slug);
       if (!trail) return;
 
-      map.addSource('selected-route', {
-        type: 'geojson',
-        data: selectedRouteGeoJSON(trail),
-      });
-      // White casing under the colored line keeps the route visible over satellite imagery
-      map.addLayer({
-        id: 'selected-route-casing',
-        type: 'line',
-        source: 'selected-route',
-        paint: {
-          'line-color': '#ffffff',
-          'line-width': 8,
-          'line-opacity': 0.9,
-        },
-      });
-      map.addLayer({
-        id: 'selected-route',
-        type: 'line',
-        source: 'selected-route',
-        paint: {
-          'line-color': '#166534',
-          'line-width': 4,
-          'line-opacity': 0.95,
-        },
-      });
+      const routeData = selectedRouteGeoJSON(trail);
+      const waypointData = waypointsGeoJSON(trail);
+
+      // Use setData if sources exist; otherwise create everything fresh
+      if (map.getSource('selected-route')) {
+        (map.getSource('selected-route') as GeoJSONSource).setData(routeData);
+      } else {
+        map.addSource('selected-route', { type: 'geojson', data: routeData });
+        if (!map.getLayer('selected-route-casing')) {
+          map.addLayer({
+            id: 'selected-route-casing',
+            type: 'line',
+            source: 'selected-route',
+            paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 },
+          });
+        }
+        if (!map.getLayer('selected-route')) {
+          map.addLayer({
+            id: 'selected-route',
+            type: 'line',
+            source: 'selected-route',
+            paint: { 'line-color': '#166534', 'line-width': 4, 'line-opacity': 0.95 },
+          });
+        }
+      }
 
       if (trail.waypoints.length > 0) {
-        map.addSource('selected-waypoints', {
-          type: 'geojson',
-          data: waypointsGeoJSON(trail),
-        });
-        map.addLayer({
-          id: 'selected-waypoints',
-          type: 'circle',
-          source: 'selected-waypoints',
-          paint: {
-            'circle-color': '#3b82f6',
-            'circle-radius': 6,
-            'circle-stroke-width': 2,
-            'circle-stroke-color': '#ffffff',
-          },
-        });
+        if (map.getSource('selected-waypoints')) {
+          (map.getSource('selected-waypoints') as GeoJSONSource).setData(waypointData);
+        } else {
+          map.addSource('selected-waypoints', { type: 'geojson', data: waypointData });
+          if (!map.getLayer('selected-waypoints')) {
+            map.addLayer({
+              id: 'selected-waypoints',
+              type: 'circle',
+              source: 'selected-waypoints',
+              paint: {
+                'circle-color': '#3b82f6',
+                'circle-radius': 6,
+                'circle-stroke-width': 2,
+                'circle-stroke-color': '#ffffff',
+              },
+            });
+          }
+        }
+      } else {
+        if (map.getLayer('selected-waypoints')) map.removeLayer('selected-waypoints');
+        if (map.getSource('selected-waypoints')) map.removeSource('selected-waypoints');
       }
 
       const coords = trail.route.coordinates;
@@ -587,10 +590,7 @@ export default function TrailMap({
         const lngs = coords.map((c) => c[0]);
         const lats = coords.map((c) => c[1]);
         map.fitBounds(
-          [
-            [Math.min(...lngs), Math.min(...lats)],
-            [Math.max(...lngs), Math.max(...lats)],
-          ],
+          [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
           { padding: 60, maxZoom: 13 }
         );
       }
@@ -599,11 +599,13 @@ export default function TrailMap({
   );
 
   // -------------------------------------------------------------------------
-  // Map initialisation
+  // Map initialisation — created once, guarded against Strict Mode double-invoke
   // -------------------------------------------------------------------------
 
   useEffect(() => {
     if (!containerRef.current) return;
+    // Strict Mode double-invoke guard: if mapRef already has an instance, skip
+    if (mapRef.current) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
@@ -629,19 +631,15 @@ export default function TrailMap({
       console.error('[TrailMap] MapLibre error:', e.error?.message ?? e, (e as unknown as { sourceId?: string }).sourceId ?? '');
     });
 
-    map.on('load', () => {
+    const onLoad = () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
       }
       setMapLoaded(true);
 
-      // Force the map to fill its container — the container may still be
-      // settling layout when the map instance is created (flex/h-full parents),
-      // so an explicit resize ensures the canvas is the right size.
       map.resize();
 
-      // Keep the canvas correctly sized whenever the container changes.
       if (containerRef.current) {
         resizeObserverRef.current = new ResizeObserver(() => {
           mapRef.current?.resize();
@@ -661,7 +659,17 @@ export default function TrailMap({
 
       setupTrailLayers(map);
       setupSelectedRoute(map, selectedTrailSlug);
-    });
+    };
+
+    // Re-add all custom layers after any style change (satellite switch, etc.)
+    const onStyleLoad = () => {
+      if (!map.isStyleLoaded()) return;
+      setupTrailLayers(map);
+      setupSelectedRoute(map, selectedTrailSlug);
+    };
+
+    map.on('load', onLoad);
+    map.on('style.load', onStyleLoad);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && popupRef.current) {
@@ -681,6 +689,8 @@ export default function TrailMap({
         resizeObserverRef.current.disconnect();
         resizeObserverRef.current = null;
       }
+      map.off('load', onLoad);
+      map.off('style.load', onStyleLoad);
       map.remove();
       mapRef.current = null;
       accuracyLayerAddedRef.current = false;
@@ -784,26 +794,36 @@ export default function TrailMap({
           if (map.getSource('accuracy-source')) map.removeSource('accuracy-source');
         }
 
-        map.addSource('accuracy-source', {
-          type: 'geojson',
-          data: {
+        if (!map.getSource('accuracy-source')) {
+          map.addSource('accuracy-source', {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: [longitude, latitude] },
+              properties: {},
+            },
+          });
+        } else {
+          (map.getSource('accuracy-source') as GeoJSONSource).setData({
             type: 'Feature',
             geometry: { type: 'Point', coordinates: [longitude, latitude] },
             properties: {},
-          },
-        });
-        map.addLayer({
-          id: 'accuracy-circle',
-          type: 'circle',
-          source: 'accuracy-source',
-          paint: {
-            'circle-radius': 20,
-            'circle-color': '#3b82f6',
-            'circle-opacity': 0.15,
-            'circle-stroke-width': 1,
-            'circle-stroke-color': '#3b82f6',
-          },
-        });
+          });
+        }
+        if (!map.getLayer('accuracy-circle')) {
+          map.addLayer({
+            id: 'accuracy-circle',
+            type: 'circle',
+            source: 'accuracy-source',
+            paint: {
+              'circle-radius': 20,
+              'circle-color': '#3b82f6',
+              'circle-opacity': 0.15,
+              'circle-stroke-width': 1,
+              'circle-stroke-color': '#3b82f6',
+            },
+          });
+        }
         accuracyLayerAddedRef.current = true;
 
         const el = document.createElement('div');

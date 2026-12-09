@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, {
   useCallback,
@@ -8,6 +8,7 @@ import React, {
   useState,
   useTransition,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronUp, Search, X, SlidersHorizontal, Mountain } from 'lucide-react';
 import { FixedSizeList, type ListChildComponentProps } from 'react-window';
@@ -64,7 +65,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// URL Ã¢â€ â€ state helpers
+// URL <-> state helpers
 // ---------------------------------------------------------------------------
 
 function readFiltersFromParams(params: URLSearchParams): TrailFilters {
@@ -198,6 +199,14 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
   const [isLoading, setIsLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Close filters panel on Escape key
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') setFiltersOpen(false); };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [filtersOpen]);
   const [searchQuery, setSearchQuery] = useState('');
   const [listHeight, setListHeight] = useState(800);
   const listRef = useRef<HTMLDivElement>(null);
@@ -251,7 +260,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     return () => clearTimeout(t);
   }, []);
 
-  // Sync filters Ã¢â€ â€™ URL
+// Sync filters -> URL
   useEffect(() => {
     const params = writeFiltersToParams(filters, sort);
     const qs = params.toString();
@@ -535,7 +544,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
   // ---- render ----
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[var(--sidebar)]">
+    <div className="flex flex-col h-full overflow-hidden bg-[var(--sidebar)]">
       {/* Mobile list/map toggle bar */}
       <div className="flex lg:hidden flex-shrink-0 items-center justify-between px-4 py-2 border-b border-[var(--border)] bg-[var(--card)]">
         <span className="text-sm font-medium text-[var(--foreground)]">
@@ -576,7 +585,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search trails, regions, tagsâ€¦"
+              placeholder="Search trails, regions, tags..."
               aria-label="Search trails"
               className="w-full pl-10 pr-9 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--sidebar)] text-[var(--foreground)] placeholder-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-forest-500"
             />
@@ -712,11 +721,11 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
         </div>
       </div>
 
-      {/* FULL FILTERS SLIDE-OVER (desktop popover style, mobile drawer) */}
-      {filtersOpen && (
-        <div className="fixed inset-0 z-50 flex" role="dialog" aria-modal="true" aria-label="Trail filters"
+      {/* FULL FILTERS SLIDE-OVER — rendered in a Portal so overflow:hidden on parent doesn't clip it */}
+      {filtersOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[200] flex" role="dialog" aria-modal="true" aria-label="Trail filters"
           onClick={(e) => { if (e.target === e.currentTarget) setFiltersOpen(false); }}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setFiltersOpen(false)} />
           <div className="relative ml-auto h-full w-full max-w-sm bg-[var(--card)] border-l border-[var(--border)] shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
               <h2 className="text-base font-bold text-[var(--foreground)]">Filters</h2>
@@ -739,7 +748,8 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
