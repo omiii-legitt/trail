@@ -95,6 +95,8 @@ function getSimilarTrails(trail: Trail): Trail[] {
     .slice(0, 3);
 }
 
+import { createClient as createServerClient } from '@/lib/supabase/server';
+
 function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -117,9 +119,24 @@ export default async function TrailDetailPage({ params }: Props) {
   const similarTrails = getSimilarTrails(trail);
   const supabaseConfigured = isSupabaseConfigured();
 
-  // We pass null for trailDbId when Supabase is not configured;
-  // the client only uses it when supabaseConfigured is true.
-  const trailDbId: string | null = null;
+  // Look up the trail's UUID from the database so the client can query
+  // favorites / completed_hikes / reviews by trail_id.
+  // Falls back to null when Supabase is unconfigured or the trail isn't seeded.
+  let trailDbId: string | null = null;
+  if (supabaseConfigured) {
+    try {
+      const supabase = await createServerClient();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
+        .from('trails')
+        .select('id')
+        .eq('slug', slug)
+        .maybeSingle();
+      trailDbId = (data as { id: string } | null)?.id ?? null;
+    } catch {
+      // Non-fatal: user features will be hidden, rest of the page works fine.
+    }
+  }
 
   return (
     <>

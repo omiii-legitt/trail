@@ -207,7 +207,11 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [filtersOpen]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    // Initialise from URL ?q= so the hero search box navigates correctly
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q') ?? '';
+  });
   const [listHeight, setListHeight] = useState(800);
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -646,6 +650,16 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
                 className="text-xs text-[var(--muted)] underline hover:text-[var(--foreground)]">
                 Clear all
               </button>
+            </div>
+          )}
+
+          {/* Active filter heading (shown when a region/month/country is active) */}
+          {(filters.region || filters.country || filters.bestMonth || searchQuery.trim().length >= 2) && (
+            <div className="px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] text-sm font-semibold text-[var(--foreground)]">
+              {filters.region && `Trails in ${filters.region}`}
+              {filters.country && !filters.region && `Trails in ${filters.country}`}
+              {filters.bestMonth && !filters.region && !filters.country && `Best in ${filters.bestMonth}`}
+              {searchQuery.trim().length >= 2 && `Results for "${searchQuery.trim()}"`}
             </div>
           )}
 

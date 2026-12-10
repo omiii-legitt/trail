@@ -10,12 +10,18 @@ import {
 import {
   Ruler, TrendingUp, Mountain, Clock, Zap,
   MapPin, Map, Share2, Download,
+  Bookmark, BookmarkCheck, CheckCircle, Circle, User,
+  Route, BarChart2, Cloud, CalendarDays, FileText, Backpack,
+  RefreshCw, Wallet,
 } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { TrailMap } from '@/components/map';
 import TrailCard from '@/components/trail/TrailCard';
 import WeatherWidget from '@/components/trail/WeatherWidget';
 import MountainIllustration from '@/components/trail/MountainIllustration';
+import dynamic from 'next/dynamic';
+
+const TripPlanner = dynamic(() => import('@/components/trail/TripPlanner'), { ssr: false });
 import { generateGPX } from '@/lib/gpx';
 import { createClient } from '@/lib/supabase/client';
 
@@ -121,13 +127,13 @@ function Section({
 }: {
   id?: string;
   title: string;
-  icon?: string;
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <section id={id} className="scroll-mt-20">
       <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-        {icon && <span aria-hidden="true">{icon}</span>}
+        {icon && <span className="text-forest-600 dark:text-forest-400 flex-shrink-0" aria-hidden="true">{icon}</span>}
         {title}
       </h2>
       {children}
@@ -189,6 +195,85 @@ function downloadGPX(trail: Trail) {
   a.download = `${trail.slug}.gpx`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------------------
+// Bookmark / save button for the hero
+// ---------------------------------------------------------------------------
+
+function BookmarkHeroButton({ trail }: { trail: Trail }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [checkedAuth, setCheckedAuth] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) { const t = setTimeout(() => setCheckedAuth(true), 0); return () => clearTimeout(t); }
+    supabase.auth.getUser().then(({ data }) => {
+      const uid = data.user?.id ?? null;
+      setUserId(uid);
+      setCheckedAuth(true);
+      if (!uid) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase as any)
+        .from('saved_trails')
+        .select('id')
+        .eq('user_id', uid)
+        .eq('trail_slug', trail.slug)
+        .maybeSingle()
+        .then(({ data: row }: { data: { id: string } | null }) => {
+          if (row) setSaved(true);
+        });
+    });
+  }, [supabase, trail.slug]);
+
+  const toggle = async () => {
+    if (!supabase || !userId) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb = supabase as any;
+    setSaving(true);
+    if (saved) {
+      await sb.from('saved_trails').delete().eq('user_id', userId).eq('trail_slug', trail.slug);
+      setSaved(false);
+    } else {
+      const { error } = await sb.from('saved_trails').insert({ user_id: userId, trail_slug: trail.slug });
+      if (!error) setSaved(true);
+    }
+    setSaving(false);
+  };
+
+  if (!checkedAuth) return null;
+
+  if (!userId) {
+    return (
+      <Link
+        href="/login"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm"
+      >
+        <Bookmark className="w-4 h-4" aria-hidden="true" /> Save
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      onClick={toggle}
+      disabled={saving}
+      aria-label={saved ? 'Remove from saved trails' : 'Save this trail'}
+      aria-pressed={saved}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors backdrop-blur-sm disabled:opacity-60 ${
+        saved
+          ? 'bg-forest-500 hover:bg-forest-600 text-white'
+          : 'bg-white/20 hover:bg-white/30 text-white'
+      }`}
+    >
+      {saved
+        ? <><BookmarkCheck className="w-4 h-4" aria-hidden="true" /> Saved</>
+        : <><Bookmark className="w-4 h-4" aria-hidden="true" /> Save</>
+      }
+    </button>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -395,11 +480,23 @@ function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
   const [userId, setUserId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
-    if (!supabase || !trailDbId) return;
+    // Safety net: if loaded never fires within 8s, stop spinning
+    const t = setTimeout(() => setTimedOut(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !trailDbId) {
+      // No DB configured or trail not seeded — stop immediately, don't spin
+      const t = setTimeout(() => setLoaded(true), 0);
+      return () => clearTimeout(t);
+    }
 
     supabase.auth.getUser().then(({ data }) => {
       const uid = data.user?.id ?? null;
@@ -409,7 +506,6 @@ function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
         return;
       }
 
-      // Use non-null assertion because we checked supabase is non-null above.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const sb = supabase as any;
 
@@ -419,10 +515,7 @@ function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
         sb.from('reviews').select('id,rating,body').eq('user_id', uid).eq('trail_id', trailDbId).maybeSingle(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ]).then(([favRes, compRes, revRes]: any[]) => {
-        if (favRes.data) {
-          setIsFav(true);
-          setFavId(favRes.data.id);
-        }
+        if (favRes.data) { setIsFav(true); setFavId(favRes.data.id); }
         if (compRes.data) {
           setIsCompleted(true);
           setCompletedId(compRes.data.id);
@@ -435,7 +528,13 @@ function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
           setReviewId(revRes.data.id);
         }
         setLoaded(true);
+      }).catch((err: Error) => {
+        setLoadError(err.message ?? 'Failed to load your trail data.');
+        setLoaded(true);
       });
+    }).catch((err: Error) => {
+      setLoadError(err.message ?? 'Auth error.');
+      setLoaded(true);
     });
   }, [supabase, trailDbId]);
 
@@ -515,11 +614,25 @@ function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
     setSaving(false);
   };
 
-  if (!loaded) {
+  if (!loaded && !timedOut) {
     return (
       <div className="animate-pulse space-y-3">
         <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-48" />
         <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-64" />
+      </div>
+    );
+  }
+
+  if ((!loaded && timedOut) || loadError) {
+    return (
+      <div className="rounded-xl border border-red-200 dark:border-red-800 p-4 text-sm text-red-700 dark:text-red-400">
+        {loadError ?? 'Could not load your trail data.'}
+        <button
+          onClick={() => { setLoaded(false); setTimedOut(false); setLoadError(null); }}
+          className="ml-3 inline-flex items-center gap-1 underline hover:no-underline"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Retry
+        </button>
       </div>
     );
   }
@@ -750,6 +863,7 @@ export default function TrailDetailClient({
 
             {/* Action row */}
             <div className="flex flex-wrap gap-2">
+              <BookmarkHeroButton trail={trail} />
               <ShareButton trail={trail} />
               <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm">
@@ -915,7 +1029,7 @@ export default function TrailDetailClient({
 
         {/* ---- Itinerary ---- */}
         {trail.itinerary.length > 0 && (
-          <Section id="itinerary" title="Day-by-day itinerary" icon="📋">
+          <Section id="itinerary" title="Day-by-day itinerary" icon={<CalendarDays className="w-5 h-5" />}>
             <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
               <table className="w-full text-sm">
                 <thead>
@@ -966,10 +1080,15 @@ export default function TrailDetailClient({
           </Section>
         )}
 
+        {/* ---- Trip planner ---- */}
+        <Section id="trip-planner" title="Plan your trip" icon={<Wallet className="w-5 h-5" />}>
+          <TripPlanner trail={trail} />
+        </Section>
+
         {/* ---- Two-column: Best season + Permits ---- */}
         <div className="grid md:grid-cols-2 gap-8">
           {/* Best season */}
-          <Section id="best-season" title="Best season" icon="📅">
+          <Section id="best-season" title="Best season" icon={<CalendarDays className="w-5 h-5" />}>
             <div className="grid grid-cols-6 gap-1.5">
               {ALL_MONTHS.map((month, i) => {
                 const active = trail.bestMonths.includes(month);
@@ -998,7 +1117,7 @@ export default function TrailDetailClient({
           </Section>
 
           {/* Permits & logistics */}
-          <Section id="permits" title="Permits & logistics" icon="📄">
+          <Section id="permits" title="Permits & logistics" icon={<FileText className="w-5 h-5" />}>
             <div className="space-y-3">
               <div className="rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-3">
                 <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide mb-1">

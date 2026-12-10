@@ -1,11 +1,12 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
+import { Mountain, MapPin, Footprints, Globe } from 'lucide-react';
 import { trails } from '../../data/trails';
 import TrailCard from '@/components/trail/TrailCard';
 import { TrailMap } from '@/components/map';
 import BestMonthPicker from '@/components/ui/BestMonthPicker';
 
-// ─── Static data ──────────────────────────────────────────────────────────────
+// â”€â”€â”€ Static data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const TRENDING_INDIA_SLUGS = [
   'kedarkantha',
@@ -31,17 +32,18 @@ const NEPAL_ICONIC_SLUGS = [
 ];
 
 const REGIONS = [
-  { label: 'Himachal Pradesh', icon: '🏔️', region: 'Himachal Pradesh' },
-  { label: 'Uttarakhand', icon: '🌿', region: 'Uttarakhand' },
-  { label: 'Ladakh', icon: '🏜️', region: 'Ladakh' },
-  { label: 'Sikkim', icon: '🌸', region: 'Sikkim' },
-  { label: 'Kashmir', icon: '❄️', region: 'Kashmir' },
-  { label: 'Western Ghats', icon: '🌳', region: 'Western Ghats' },
-  { label: 'Kerala', icon: '🍃', region: 'Kerala' },
-  { label: 'Nepal Himalaya', icon: '🗻', region: 'Nepal Himalaya' },
+  { label: 'Himachal Pradesh', region: 'Himachal Pradesh' },
+  { label: 'Uttarakhand', region: 'Uttarakhand' },
+  { label: 'Ladakh', region: 'Ladakh' },
+  { label: 'Sikkim', region: 'Sikkim' },
+  { label: 'Kashmir', region: 'Jammu & Kashmir' },
+  { label: 'Maharashtra (Sahyadri)', region: 'Maharashtra' },
+  { label: 'Karnataka', region: 'Karnataka' },
+  { label: 'Kerala', region: 'Kerala' },
+  { label: 'Nepal Himalaya', region: 'Nepal' },
 ];
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function getTrailsBySlug(slugs: string[]) {
   return slugs.flatMap((slug) => {
@@ -50,7 +52,7 @@ function getTrailsBySlug(slugs: string[]) {
   });
 }
 
-// ─── Components ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ Components â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function HeroSection() {
   return (
@@ -71,8 +73,8 @@ function HeroSection() {
 
       <div className="relative z-10 max-w-4xl mx-auto">
         <div className="inline-flex items-center gap-2 bg-forest-700/50 text-forest-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border border-forest-600/40">
-          <span aria-hidden="true">🏔️</span>
-          <span>40+ Real Trails · Free · Open Source</span>
+          <span aria-hidden="true">ðŸ”ï¸</span>
+          <span>40+ Real Trails Â· Free Â· Open Source</span>
         </div>
 
         <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-700 text-white leading-tight tracking-tight mb-6">
@@ -81,7 +83,7 @@ function HeroSection() {
         </h1>
 
         <p className="text-lg sm:text-xl text-gray-300 max-w-2xl mx-auto mb-10 leading-relaxed">
-          Real routes, accurate data, free maps — from beginner walks to
+          Real routes, accurate data, free maps â€” from beginner walks to
           expert expeditions across the Himalayas, Western Ghats, and beyond.
         </p>
 
@@ -111,7 +113,7 @@ function HeroSection() {
           <input
             type="search"
             name="q"
-            placeholder="Search trails, regions, difficulty…"
+            placeholder="Search trails, regions, difficultyâ€¦"
             className="flex-1 px-3 py-4 text-gray-900 dark:text-white bg-transparent placeholder-gray-400 outline-none text-base"
             aria-label="Search trails"
           />
@@ -129,14 +131,14 @@ function HeroSection() {
             href="/explore"
             className="inline-flex items-center gap-2 bg-forest-500 hover:bg-forest-400 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors text-base shadow-lg"
           >
-            <span aria-hidden="true">🥾</span>
+            <span aria-hidden="true">ðŸ¥¾</span>
             Explore All Trails
           </Link>
           <Link
             href="/explore?view=map"
             className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors text-base backdrop-blur-sm"
           >
-            <span aria-hidden="true">🗺️</span>
+            <span aria-hidden="true">ðŸ—ºï¸</span>
             View on Map
           </Link>
         </div>
@@ -191,7 +193,7 @@ function HorizontalScrollSection({
             href={viewAllHref}
             className="text-sm font-medium text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 transition-colors whitespace-nowrap ml-4"
           >
-            View all →
+            View all â†’
           </Link>
         </div>
         <div
@@ -228,7 +230,7 @@ function BestForBeginners() {
             href="/explore?difficulty=Easy"
             className="text-sm font-medium text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 transition-colors whitespace-nowrap ml-4"
           >
-            View all →
+            View all â†’
           </Link>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -251,30 +253,32 @@ function RegionQuickLinks() {
         <p className="text-gray-500 dark:text-gray-400 text-center mb-8 text-sm">
           From the high passes of Ladakh to the lush forests of Kerala
         </p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {REGIONS.map(({ label, icon, region }) => {
-            const count = trails.filter((t) =>
-              t.region.toLowerCase().includes(region.toLowerCase()) ||
-              (region === 'Nepal Himalaya' && t.country === 'Nepal')
-            ).length;
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {REGIONS.map(({ label, region }) => {
+            // Nepal uses country match; others use exact region match
+            const count = region === 'Nepal'
+              ? trails.filter((t) => t.country === 'Nepal').length
+              : trails.filter((t) => t.region === region).length;
+
+            if (count === 0) return null; // hide cards with zero trails
+
+            const href = region === 'Nepal'
+              ? `/explore?country=Nepal`
+              : `/explore?region=${encodeURIComponent(region)}`;
 
             return (
               <Link
                 key={region}
-                href={`/explore?region=${encodeURIComponent(region)}`}
-                className="flex flex-col items-center justify-center gap-2 p-6 rounded-xl border-2 border-gray-200 dark:border-forest-800 hover:border-forest-500 dark:hover:border-forest-500 hover:bg-forest-50 dark:hover:bg-forest-800/40 transition-all group"
+                href={href}
+                className="flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-[var(--border)] hover:border-forest-500 hover:bg-forest-50 dark:hover:bg-forest-800/40 transition-all group"
               >
-                <span className="text-3xl" role="img" aria-hidden="true">
-                  {icon}
-                </span>
-                <span className="font-semibold text-gray-900 dark:text-white text-sm text-center group-hover:text-forest-700 dark:group-hover:text-forest-300 transition-colors">
+                <MapPin className="w-6 h-6 text-forest-500 group-hover:text-forest-600" aria-hidden="true" />
+                <span className="font-semibold text-gray-900 dark:text-white text-xs text-center group-hover:text-forest-700 dark:group-hover:text-forest-300 transition-colors leading-tight">
                   {label}
                 </span>
-                {count > 0 && (
-                  <span className="text-xs text-gray-400 dark:text-gray-500">
-                    {count} trail{count !== 1 ? 's' : ''}
-                  </span>
-                )}
+                <span className="text-xs text-[var(--muted)]">
+                  {count} trail{count !== 1 ? 's' : ''}
+                </span>
               </Link>
             );
           })}
@@ -287,17 +291,17 @@ function RegionQuickLinks() {
 function AboutSection() {
   const features = [
     {
-      icon: '🗺️',
+      icon: 'ðŸ—ºï¸',
       title: 'Real Trail Data',
-      desc: 'Routes built from actual landmark waypoints — base villages, camps, passes, and summits — not generic lines on a map.',
+      desc: 'Routes built from actual landmark waypoints â€” base villages, camps, passes, and summits â€” not generic lines on a map.',
     },
     {
-      icon: '🆓',
+      icon: 'ðŸ†“',
       title: 'Free Maps, Always',
       desc: 'Powered by OpenFreeMap, OpenTopoMap, and Esri Satellite imagery. No API key, no subscription, no cost.',
     },
     {
-      icon: '🌐',
+      icon: 'ðŸŒ',
       title: 'Open Source',
       desc: 'Fully open source under MIT. Fork it, improve it, deploy your own. Trail data is yours to use.',
     },
@@ -357,7 +361,7 @@ function MiniMapPreview() {
             href="/explore?view=map"
             className="inline-flex items-center gap-2 bg-forest-600 hover:bg-forest-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors"
           >
-            <span aria-hidden="true">🗺️</span>
+            <span aria-hidden="true">ðŸ—ºï¸</span>
             Open Full Map
           </Link>
         </div>
@@ -366,7 +370,7 @@ function MiniMapPreview() {
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function HomePage() {
   return (

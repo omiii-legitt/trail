@@ -35,14 +35,14 @@ export default function BestMonthPicker() {
                 href={`/explore?month=${encodeURIComponent(month)}`}
                 className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all text-center group ${
                   isCurrentMonth
-                    ? 'border-forest-500 bg-forest-50 dark:bg-forest-800/60 shadow-md'
+                    ? 'border-forest-600 bg-forest-700 dark:bg-forest-700 shadow-md'
                     : 'border-gray-200 dark:border-forest-800 hover:border-forest-400 dark:hover:border-forest-500 hover:bg-forest-50 dark:hover:bg-forest-800/40'
                 }`}
               >
                 <span
                   className={`text-sm font-semibold ${
                     isCurrentMonth
-                      ? 'text-forest-700 dark:text-forest-300'
+                      ? 'text-white'
                       : 'text-gray-700 dark:text-gray-300 group-hover:text-forest-700 dark:group-hover:text-forest-300'
                   }`}
                 >
@@ -51,14 +51,14 @@ export default function BestMonthPicker() {
                 <span
                   className={`text-xs mt-1 ${
                     isCurrentMonth
-                      ? 'text-forest-500 dark:text-forest-400 font-semibold'
+                      ? 'text-forest-100 font-semibold'
                       : 'text-gray-400 dark:text-gray-500'
                   }`}
                 >
                   {count} trails
                 </span>
                 {isCurrentMonth && (
-                  <span className="mt-1 text-xs bg-forest-500 text-white px-1.5 py-0.5 rounded-full">
+                  <span className="mt-1 text-xs bg-white text-forest-800 font-semibold px-1.5 py-0.5 rounded-full">
                     Now
                   </span>
                 )}
