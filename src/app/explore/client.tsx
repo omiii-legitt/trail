@@ -656,7 +656,9 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
           {/* Active filter heading (shown when a region/month/country is active) */}
           {(filters.region || filters.country || filters.bestMonth || searchQuery.trim().length >= 2) && (
             <div className="px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] text-sm font-semibold text-[var(--foreground)]">
-              {filters.region && `Trails in ${filters.region}`}
+              {filters.region === 'northeast' && 'Trails in North East India'}
+              {filters.region === 'Madhya Pradesh' && 'Trails in Central India (MP, Chhattisgarh, Jharkhand)'}
+              {filters.region && filters.region !== 'northeast' && filters.region !== 'Madhya Pradesh' && `Trails in ${filters.region}`}
               {filters.country && !filters.region && `Trails in ${filters.country}`}
               {filters.bestMonth && !filters.region && !filters.country && `Best in ${filters.bestMonth}`}
               {searchQuery.trim().length >= 2 && `Results for "${searchQuery.trim()}"`}

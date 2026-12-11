@@ -34,7 +34,7 @@ if (typeof window !== 'undefined') {
 
 const DEFAULT_CENTER: [number, number] = [82, 22];
 const DEFAULT_ZOOM = 4;
-// India + Nepal bounds (per request: fit to subcontinent, not all Asia)
+// Extended India + Nepal bounds — now covers northeast (Arunachal ~97°E) and south India
 const DEFAULT_BOUNDS: [[number, number], [number, number]] = [
   [68, 6],
   [98, 37],

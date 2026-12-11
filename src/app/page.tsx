@@ -43,6 +43,12 @@ const REGIONS = [
   { label: 'Karnataka', region: 'Karnataka' },
   { label: 'Kerala', region: 'Kerala' },
   { label: 'Nepal Himalaya', region: 'Nepal' },
+  // New regions
+  { label: 'Odisha', region: 'Odisha' },
+  { label: 'Andhra Pradesh', region: 'Andhra Pradesh' },
+  { label: 'Madhya Pradesh & Central', region: 'Madhya Pradesh' },
+  { label: 'North East India', region: 'northeast' },
+  { label: 'West Bengal Hills', region: 'West Bengal' },
 ];
 
 function getTrailsBySlug(slugs: string[]) {
@@ -198,11 +204,23 @@ function RegionQuickLinks() {
         <p className="text-gray-500 dark:text-gray-400 text-center mb-8 text-sm">From the high passes of Ladakh to the lush forests of Kerala</p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {REGIONS.map(({ label, region }) => {
-            const count = region === 'Nepal'
-              ? trails.filter((t) => t.country === 'Nepal').length
-              : trails.filter((t) => t.region === region).length;
+            const NE_STATES = ['Nagaland','Mizoram','Tripura','Manipur','Meghalaya','Arunachal Pradesh','Assam','Sikkim'];
+            let count: number;
+            let href: string;
+            if (region === 'Nepal') {
+              count = trails.filter((t) => t.country === 'Nepal').length;
+              href = '/explore?country=Nepal';
+            } else if (region === 'northeast') {
+              count = trails.filter((t) => NE_STATES.includes(t.region)).length;
+              href = '/explore?region=northeast';
+            } else if (region === 'Madhya Pradesh') {
+              count = trails.filter((t) => t.region === 'Madhya Pradesh' || t.region === 'Chhattisgarh' || t.region === 'Jharkhand').length;
+              href = '/explore?region=Madhya+Pradesh';
+            } else {
+              count = trails.filter((t) => t.region === region).length;
+              href = `/explore?region=${encodeURIComponent(region)}`;
+            }
             if (count === 0) return null;
-            const href = region === 'Nepal' ? '/explore?country=Nepal' : `/explore?region=${encodeURIComponent(region)}`;
             return (
               <Link key={region} href={href} className="flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-[var(--border)] hover:border-forest-500 hover:bg-forest-50 dark:hover:bg-forest-800/40 transition-all group">
                 <MapPin className="w-6 h-6 text-forest-500 group-hover:text-forest-600" aria-hidden="true" />

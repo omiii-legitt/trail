@@ -1,0 +1,434 @@
+[
+  {
+    "slug": "japfu-peak-nagaland",
+    "name": "Japfu Peak Trek",
+    "country": "India",
+    "region": "Nagaland",
+    "startCoords": [94.03, 25.57],
+    "distanceKm": 24,
+    "elevationGainM": 1500,
+    "maxAltitudeM": 3048,
+    "durationDays": 2,
+    "difficulty": "Hard",
+    "bestMonths": ["October", "November", "December", "January", "February", "March", "April"],
+    "permitInfo": "Inner Line Permit (ILP) mandatory for all Indian nationals visiting Nagaland; apply online at nagalandilp.com or at Nagaland House offices in Delhi, Kolkata and other cities. Foreign nationals need a Protected Area Permit in addition to ILP.",
+    "nearestTown": "Kohima",
+    "howToReach": "Fly or drive to Kohima via Dimapur (74 km). Japfu ridge is accessible from Zakhama village, about 10 km south of Kohima.",
+    "safetyNotes": ["ILP checks are strict; carry original permit and photocopies.", "Cold and snowy November-February at summit; thermal layers essential.", "Dense forest section to base camp has leeches in monsoon."],
+    "highlights": ["Highest peak in Nagaland at 3048 m", "One of the largest rhododendron forests in India below the summit", "360-degree Naga Hills panorama including peaks into Manipur and Myanmar"],
+    "tags": ["peak", "snow", "forest"],
+    "description": "Japfu, at 3048 m the highest point in Nagaland, looms directly south of Kohima. The two-day trek climbs through one of India's finest rhododendron forests before emerging onto the exposed summit ridge. On clear days the view extends across the Naga Hills to peaks on the Myanmar border.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Zakhama village", "coords": [94.03, 25.57], "altitudeM": 1500},
+      {"name": "Rhododendron camp", "coords": [94.03, 25.54], "altitudeM": 2400},
+      {"name": "Japfu summit", "coords": [94.02, 25.52], "altitudeM": 3048}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Zakhama", "to": "Rhododendron camp", "distanceKm": 10, "elevationM": 2400, "notes": "Dense forest with leeches in season; camp on the ridge."},
+      {"day": 2, "from": "Camp", "to": "Japfu summit and return to Kohima", "distanceKm": 14, "elevationM": 3048, "notes": "Summit push; return to Zakhama and drive to Kohima."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[94.03, 25.57], [94.03, 25.54], [94.02, 25.52]]}
+  },
+  {
+    "slug": "phawngpui-blue-mountain",
+    "name": "Phawngpui (Blue Mountain) Trek",
+    "country": "India",
+    "region": "Mizoram",
+    "startCoords": [92.95, 22.13],
+    "distanceKm": 20,
+    "elevationGainM": 1000,
+    "maxAltitudeM": 2157,
+    "durationDays": 2,
+    "difficulty": "Moderate",
+    "bestMonths": ["October", "November", "December", "January", "February", "March", "April"],
+    "permitInfo": "Inner Line Permit (ILP) mandatory for all Indian nationals visiting Mizoram. Obtain from Mizoram House in New Delhi, Kolkata, Silchar, Shillong or Guwahati. Phawngpui National Park additional forest entry fee at the park office in Lunglei.",
+    "nearestTown": "Lunglei",
+    "howToReach": "Fly to Aizawl (Lengpui Airport), then drive about 250 km south to Lunglei (8-9 hrs on mountain roads). The park is about 90 km further south-east from Lunglei.",
+    "safetyNotes": ["Road from Aizawl to Lunglei is a long mountain drive; allow a full day.", "Cold nights at the summit; warm gear needed.", "Limited accommodation; camping is the main option near the park."],
+    "highlights": ["Highest peak in Mizoram at 2157 m", "Dense bamboo and rhododendron forest", "Sacred peak in Mizo cultural tradition; sweeping views into Myanmar"],
+    "tags": ["peak", "forest", "cultural"],
+    "description": "Phawngpui, known as the Blue Mountain of Mizoram, is the state's highest summit at 2157 m. Its slopes are covered in bamboo and rhododendron forest, and the peak is sacred in Mizo culture. The two-day trek through Phawngpui National Park is one of the most remote and rewarding in Northeast India.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Park office / Lunglei approach", "coords": [92.95, 22.13], "altitudeM": 1200},
+      {"name": "Forest camp", "coords": [92.94, 22.17], "altitudeM": 1700},
+      {"name": "Phawngpui summit", "coords": [92.93, 22.2], "altitudeM": 2157}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Park entry", "to": "Forest camp", "distanceKm": 10, "elevationM": 1700, "notes": "Bamboo forest walk; camp below the summit zone."},
+      {"day": 2, "from": "Forest camp", "to": "Summit and return to park entry", "distanceKm": 10, "elevationM": 2157, "notes": "Early summit push; return to vehicle by afternoon."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[92.95, 22.13], [92.94, 22.17], [92.93, 22.2]]}
+  },
+  {
+    "slug": "reiek-mizoram",
+    "name": "Reiek Heritage Trail",
+    "country": "India",
+    "region": "Mizoram",
+    "startCoords": [92.65, 23.68],
+    "distanceKm": 10,
+    "elevationGainM": 500,
+    "maxAltitudeM": 1465,
+    "durationDays": 1,
+    "difficulty": "Moderate",
+    "bestMonths": ["October", "November", "December", "January", "February", "March", "April"],
+    "permitInfo": "Inner Line Permit (ILP) required for all Indian nationals in Mizoram. No additional permit for Reiek; small entry fee at the Reiek Tlang eco-tourism site.",
+    "nearestTown": "Aizawl",
+    "howToReach": "Drive about 29 km west from Aizawl on the NH 54 toward Reiek village. The trailhead and heritage village are well signposted.",
+    "safetyNotes": ["Steep sections on the descent; trekking poles helpful.", "Strong winds on the summit ridge; carry a wind layer.", "Roads around Aizawl can be congested; allow extra travel time."],
+    "highlights": ["Reiek heritage village reconstructed in traditional Mizo style", "Open summit ridge with panoramic views of the Aizawl hills", "Accessible day trek from the state capital"],
+    "tags": ["peak", "cultural", "beginner-friendly", "forest"],
+    "description": "Reiek Tlang, 29 km from Aizawl, is a popular day trek combining a cultural heritage village in traditional Mizo architectural style with a walk to the 1465 m summit. The ridge gives wide views over the Aizawl valley and the surrounding bamboo hills.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Reiek village", "coords": [92.65, 23.68], "altitudeM": 1100},
+      {"name": "Heritage village", "coords": [92.64, 23.67], "altitudeM": 1200},
+      {"name": "Reiek summit", "coords": [92.64, 23.66], "altitudeM": 1465}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Reiek village", "to": "Summit and return", "distanceKm": 10, "elevationM": 1465, "notes": "Half-day hike; visit heritage village on the way back."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[92.65, 23.68], [92.64, 23.67], [92.64, 23.66]]}
+  },
+  {
+    "slug": "jampui-hills-tripura",
+    "name": "Jampui Hills Walk",
+    "country": "India",
+    "region": "Tripura",
+    "startCoords": [92.3, 24.17],
+    "distanceKm": 12,
+    "elevationGainM": 500,
+    "maxAltitudeM": 977,
+    "durationDays": 1,
+    "difficulty": "Easy",
+    "bestMonths": ["October", "November", "December", "January", "February", "March"],
+    "permitInfo": "No ILP required for Tripura. No trekking permit. Jampui Hills are accessible via North Tripura district; no special permit needed.",
+    "nearestTown": "Dharmanagar",
+    "howToReach": "Fly to Agartala, then drive about 200 km north to Dharmanagar (5-6 hrs). From Dharmanagar, local transport to Jampui Hills (about 50 km).",
+    "safetyNotes": ["Roads to the hills are narrow and steep; take local advice on road conditions in monsoon.", "Orange-growing season (November-December) is the most scenic time.", "Limited accommodation; advance booking needed."],
+    "highlights": ["Tripura's highest range, famous for orange orchards", "Views across the Tripura hills into Bangladesh and Mizoram", "Reang (Bru) tribal villages and traditional weaving"],
+    "tags": ["cultural", "forest", "beginner-friendly"],
+    "description": "Jampui Hills, in the northernmost corner of Tripura, is a ridge of gentle green hills famous for its orange orchards and tea gardens, rising to nearly 1000 m. Easy walks between Reang tribal villages pass through forest and orchards with views across the Bengal plains into Bangladesh.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Vanghmun village", "coords": [92.3, 24.17], "altitudeM": 600},
+      {"name": "Orange orchard viewpoint", "coords": [92.3, 24.2], "altitudeM": 850},
+      {"name": "Highest point", "coords": [92.29, 24.22], "altitudeM": 977}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Vanghmun", "to": "Ridge walk and return", "distanceKm": 12, "elevationM": 977, "notes": "Full day walking between villages; visit orange gardens."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[92.3, 24.17], [92.3, 24.2], [92.29, 24.22]]}
+  },
+  {
+    "slug": "mawryngkhang-bamboo-trek",
+    "name": "Mawryngkhang Bamboo Trek",
+    "country": "India",
+    "region": "Meghalaya",
+    "startCoords": [92.08, 25.44],
+    "distanceKm": 6,
+    "elevationGainM": 300,
+    "maxAltitudeM": 1200,
+    "durationDays": 1,
+    "difficulty": "Moderate",
+    "bestMonths": ["October", "November", "December", "January", "February", "March", "April"],
+    "permitInfo": "Village entry fee at Wahkhen. No ILP for Meghalaya. Guide recommended; most visitors hire one from the village.",
+    "nearestTown": "Nongstoin",
+    "howToReach": "Drive about 90 km from Shillong toward Nongstoin, then to Wahkhen village. Shared taxis from Shillong to Nongstoin with onward local vehicle.",
+    "safetyNotes": ["The bamboo walkways over cliffs are narrow; do not lean on the railings.", "Wet conditions make bamboo surfaces very slippery; non-slip footwear essential.", "Vertigo risk at the cliff sections."],
+    "highlights": ["Bamboo bridges and walkways suspended over steep gorge cliffs", "One of Meghalaya's most photographed treks", "Wahkhen village weaving culture"],
+    "tags": ["cultural", "forest", "river"],
+    "description": "Mawryngkhang, near the Wahkhen village in West Khasi Hills, is a short but thrilling trek across bamboo walkways and ladders clinging to sheer cliff faces above the Nongkhnum river. It is one of Meghalaya's most photographed hikes and a feat of local engineering comparable in spirit to the living root bridges.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Wahkhen village", "coords": [92.08, 25.44], "altitudeM": 1100},
+      {"name": "Bamboo walkway start", "coords": [92.07, 25.44], "altitudeM": 950},
+      {"name": "Viewpoint at far end", "coords": [92.06, 25.44], "altitudeM": 1000}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Wahkhen village", "to": "Mawryngkhang circuit and return", "distanceKm": 6, "elevationM": 1200, "notes": "Half-day; take a guide from the village."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[92.08, 25.44], [92.07, 25.44], [92.06, 25.44]]}
+  },
+  {
+    "slug": "laitlum-canyons",
+    "name": "Laitlum Canyons Walk",
+    "country": "India",
+    "region": "Meghalaya",
+    "startCoords": [91.97, 25.49],
+    "distanceKm": 8,
+    "elevationGainM": 400,
+    "maxAltitudeM": 1450,
+    "durationDays": 1,
+    "difficulty": "Easy",
+    "bestMonths": ["September", "October", "November", "December", "January", "February", "March", "April"],
+    "permitInfo": "No ILP or permit required for Indian nationals. Small parking/entry fee at Laitlum village viewpoint.",
+    "nearestTown": "Shillong",
+    "howToReach": "Drive about 25 km east from Shillong toward Smit village and Laitlum. Easily combined with a Shillong day trip.",
+    "safetyNotes": ["No safety railings on the canyon rim; keep children close.", "Steps into the canyon are steep and can be slippery in wet conditions.", "Early morning is clearest; mist descends by mid-morning in many months."],
+    "highlights": ["Stunning canyon viewpoint overlooking the deep Khasi gorge", "Morning mist rolling through the canyon for dramatic photographs", "Easy access from Shillong for a half-day visit"],
+    "tags": ["beginner-friendly", "cultural", "forest"],
+    "description": "Laitlum means 'end of the hills' in Khasi, and from the canyon rim the land drops away in a dramatic escarpment into the deep gorge below Shillong. The 25 km drive from the state capital and the short walk to the viewpoint make it one of the most accessible dramatic landscapes in Northeast India.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Laitlum village", "coords": [91.97, 25.49], "altitudeM": 1450},
+      {"name": "Canyon rim viewpoint", "coords": [91.97, 25.5], "altitudeM": 1420},
+      {"name": "Canyon floor path", "coords": [91.96, 25.5], "altitudeM": 1100}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Laitlum village", "to": "Canyon rim and optional descent", "distanceKm": 8, "elevationM": 1450, "notes": "Half-day; sunrise visit recommended for best views."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[91.97, 25.49], [91.97, 25.5], [91.96, 25.5]]}
+  },
+  {
+    "slug": "nohkalikai-falls-trek",
+    "name": "Nohkalikai Falls Area Trek",
+    "country": "India",
+    "region": "Meghalaya",
+    "startCoords": [91.68, 25.3],
+    "distanceKm": 10,
+    "elevationGainM": 600,
+    "maxAltitudeM": 1300,
+    "durationDays": 1,
+    "difficulty": "Moderate",
+    "bestMonths": ["October", "November", "December", "January", "February", "March"],
+    "permitInfo": "No ILP or permit required. Viewpoint entry fee collected at the main Nohkalikai viewpoint area managed by Meghalaya Tourism.",
+    "nearestTown": "Cherrapunji",
+    "howToReach": "Drive 7 km from Cherrapunji (Sohra) to the falls viewpoint. The extended trek into the canyon starts from the same point.",
+    "safetyNotes": ["The descent into the canyon is steep and can be dangerous in wet conditions; go with a guide.", "Cherrapunji receives some of the world's highest rainfall; pack full waterproofs.", "Leech-proof socks recommended in the forest sections."],
+    "highlights": ["Nohkalikai Falls at 340 m, the tallest plunge waterfall in India", "Brilliant turquoise plunge pool at the base visible from the rim", "One of the rainiest places on Earth: green, dramatic landscape year-round"],
+    "tags": ["waterfall", "forest"],
+    "description": "Nohkalikai, at 340 m, is the tallest plunge waterfall in India, dropping off the edge of the Cherrapunji plateau. The main viewpoint is accessible by vehicle, but a trail descends into the canyon for a closer view of the turquoise pool at the base. Cherrapunji's fame as one of the wettest places on Earth gives the landscape its extraordinary lushness.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Viewpoint car park", "coords": [91.68, 25.3], "altitudeM": 1300},
+      {"name": "Canyon descent trail", "coords": [91.68, 25.29], "altitudeM": 900},
+      {"name": "Pool viewpoint", "coords": [91.68, 25.28], "altitudeM": 950}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Cherrapunji", "to": "Falls viewpoint and canyon trail", "distanceKm": 10, "elevationM": 1300, "notes": "Morning half-day; combine with other Cherrapunji viewpoints."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[91.68, 25.3], [91.68, 25.29], [91.68, 25.28]]}
+  },
+  {
+    "slug": "tawang-sela-pass-trek",
+    "name": "Sela Pass and Tawang Plateau Walk",
+    "country": "India",
+    "region": "Arunachal Pradesh",
+    "startCoords": [92.08, 27.59],
+    "distanceKm": 14,
+    "elevationGainM": 600,
+    "maxAltitudeM": 4170,
+    "durationDays": 2,
+    "difficulty": "Moderate",
+    "bestMonths": ["May", "June", "September", "October"],
+    "permitInfo": "Inner Line Permit (ILP) mandatory for all Indian nationals visiting Arunachal Pradesh; apply online at arunachalilp.com or at Arunachal Pradesh House in Delhi, Kolkata, Guwahati. Foreign nationals require a Protected Area Permit from MHA in addition to ILP. Sela Pass area is a military sensitive zone; photography of defence installations prohibited.",
+    "nearestTown": "Tawang",
+    "howToReach": "Fly to Guwahati or Tezpur, then road via Bomdila and Sela Pass to Tawang (380-400 km from Guwahati, 2 days with an overnight in Bomdila recommended). Road opens after snowmelt, usually by April.",
+    "safetyNotes": ["Sela Pass at 4170 m; altitude sickness common. Acclimatise in Bomdila and Dirang for 1-2 days before ascending.", "Pass can close at any time in heavy snow even in summer; check road status.", "Army convoys use this road; expect traffic delays."],
+    "highlights": ["Sela Pass at 4170 m with frozen lakes and high-altitude scenery", "Tawang monastery, Asia's largest Buddhist monastery complex", "Ptso Lake (Paradise Lake) near the pass"],
+    "tags": ["pass", "snow", "lake", "cultural", "temple"],
+    "description": "Sela Pass at 4170 m connects Bomdila to Tawang in far western Arunachal Pradesh and is one of the highest motorable passes in the world. The plateau walks around the pass and the glacial Ptso Lake offer extraordinary Himalayan scenery. Tawang itself, with its massive 17th-century monastery, is one of India's most important Buddhist heritage sites.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Sela Pass", "coords": [92.08, 27.59], "altitudeM": 4170},
+      {"name": "Ptso Lake", "coords": [92.07, 27.6], "altitudeM": 4100},
+      {"name": "Tawang town", "coords": [91.86, 27.58], "altitudeM": 2669}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Dirang", "to": "Sela Pass and Ptso Lake walk", "distanceKm": 6, "elevationM": 4170, "notes": "Drive to pass; walk around lake. Drive to Tawang."},
+      {"day": 2, "from": "Tawang", "to": "Monastery and valley walks", "distanceKm": 8, "elevationM": 2800, "notes": "Walk around Tawang monastery complex and surrounding meadows."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[92.08, 27.59], [92.07, 27.6], [91.86, 27.58]]}
+  },
+  {
+    "slug": "ziro-valley-arunachal",
+    "name": "Ziro Valley and Pine Forest Walk",
+    "country": "India",
+    "region": "Arunachal Pradesh",
+    "startCoords": [93.84, 27.54],
+    "distanceKm": 16,
+    "elevationGainM": 400,
+    "maxAltitudeM": 1780,
+    "durationDays": 2,
+    "difficulty": "Easy",
+    "bestMonths": ["March", "April", "May", "September", "October", "November"],
+    "permitInfo": "Inner Line Permit (ILP) mandatory for all Indian nationals; apply online at arunachalilp.com. No Protected Area Permit required for Ziro. Register at the entry check-post.",
+    "nearestTown": "Ziro",
+    "howToReach": "Fly to Lilabari (North Lakhimpur) or Itanagar, then drive about 170 km to Ziro (5-6 hrs). Direct daily flight Kolkata-Ziro (Daporijo Airport) is sometimes available; check schedules.",
+    "safetyNotes": ["Ziro is a UNESCO World Heritage Site nomination area; respect Apatani tribal customs.", "Roads can be difficult in monsoon June-August.", "Cold evenings year-round; carry warm layer."],
+    "highlights": ["Apatani tribal culture, one of Arunachal's most distinctive ethnic groups", "Rice paddy and pine forest landscape on the Ziro plateau", "Talley Valley Wildlife Sanctuary pine forests"],
+    "tags": ["cultural", "forest", "beginner-friendly"],
+    "description": "Ziro Valley, home to the Apatani tribal people, is one of Northeast India's most striking cultural and natural landscapes — a flat plateau at 1700 m ringed by pine-clad hills. The gentle valley walks pass Apatani villages, fish ponds and terraced fields. Ziro is a UNESCO tentative World Heritage Site for its cultural landscape.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Ziro town", "coords": [93.84, 27.54], "altitudeM": 1700},
+      {"name": "Apatani village Hong", "coords": [93.82, 27.57], "altitudeM": 1720},
+      {"name": "Pine forest viewpoint", "coords": [93.8, 27.6], "altitudeM": 1780}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Ziro town", "to": "Village circuit walk", "distanceKm": 8, "elevationM": 1750, "notes": "Walk to Apatani villages; visit traditional bamboo houses."},
+      {"day": 2, "from": "Ziro", "to": "Talley Valley pine forest walk", "distanceKm": 8, "elevationM": 1780, "notes": "Walk to pine forest and valley viewpoint."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[93.84, 27.54], [93.82, 27.57], [93.8, 27.6]]}
+  },
+  {
+    "slug": "neora-valley-trek",
+    "name": "Neora Valley Trek",
+    "country": "India",
+    "region": "West Bengal",
+    "startCoords": [88.77, 27.07],
+    "distanceKm": 32,
+    "elevationGainM": 2500,
+    "maxAltitudeM": 3500,
+    "durationDays": 4,
+    "difficulty": "Hard",
+    "bestMonths": ["April", "May", "October", "November"],
+    "permitInfo": "Neora Valley National Park entry permit required; issued at the forest check-post at Lava. Overnight camping inside the park needs prior permission from the forest department in Kalimpong. Guide mandatory.",
+    "nearestTown": "Lava",
+    "howToReach": "Drive from New Jalpaiguri (NJP) or Siliguri to Lava (about 100 km, 4 hrs). Lava is the entry point for Neora Valley.",
+    "safetyNotes": ["Neora is one of the last red panda habitats; no noise, no plastic.", "Trail is unmarked in sections; guide essential.", "Monsoon June-September: leeches everywhere and trails flood."],
+    "highlights": ["One of the biodiversity-richest parks in the Indian Himalayan foothills", "Red panda habitat in the temperate oak and rhododendron forest", "Views of Kanchenjunga from the high ridges on clear days"],
+    "tags": ["forest", "peak", "snow"],
+    "description": "Neora Valley National Park in Kalimpong district is considered the most biodiverse protected area in West Bengal, with habitat ranging from subtropical forest at the base to temperate and subalpine zones near the Sikkim border. The multi-day trek climbs through some of the best red panda habitat in India.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Lava", "coords": [88.77, 27.07], "altitudeM": 2100},
+      {"name": "Kolakham", "coords": [88.74, 27.1], "altitudeM": 1830},
+      {"name": "Upper ridge camp", "coords": [88.72, 27.14], "altitudeM": 3000},
+      {"name": "High point", "coords": [88.71, 27.17], "altitudeM": 3500}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Lava", "to": "Kolakham", "distanceKm": 8, "elevationM": 1830, "notes": "Forest trail descent to Kolakham hamlet."},
+      {"day": 2, "from": "Kolakham", "to": "Forest camp inside park", "distanceKm": 8, "elevationM": 2600, "notes": "Enter national park; dense oak-rhododendron forest."},
+      {"day": 3, "from": "Forest camp", "to": "High ridge camp", "distanceKm": 8, "elevationM": 3000, "notes": "Steep ascent; views open."},
+      {"day": 4, "from": "High camp", "to": "Summit ridge and return to Lava", "distanceKm": 8, "elevationM": 3500, "notes": "Summit push; long descent to Lava."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[88.77, 27.07], [88.74, 27.1], [88.72, 27.14], [88.71, 27.17]]}
+  },
+  {
+    "slug": "tonglu-tumling-kalimpong",
+    "name": "Tonglu-Tumling Ridge Trek",
+    "country": "India",
+    "region": "West Bengal",
+    "startCoords": [88.07, 27.05],
+    "distanceKm": 24,
+    "elevationGainM": 1600,
+    "maxAltitudeM": 3070,
+    "durationDays": 3,
+    "difficulty": "Moderate",
+    "bestMonths": ["March", "April", "October", "November", "December"],
+    "permitInfo": "Singalila National Park entry permit required from the forest check-post at Maneybhanjang; fee applies for Indians and foreigners. The route crosses into Nepal near Tumling; a Nepal trekking permit is not required for this day walk but passport or ID is needed.",
+    "nearestTown": "Maneybhanjang",
+    "howToReach": "Drive or take shared jeep from Darjeeling (26 km) to Maneybhanjang. The trail starts from the check-post.",
+    "safetyNotes": ["High winds and cold at Tonglu (3070 m) in winter; carry warm gear.", "Trail runs near the India-Nepal border; carry ID.", "Leeches prevalent on forest sections June-September."],
+    "highlights": ["Tonglu summit at 3070 m with sunrise over the Kanchenjunga range", "Rhododendron forests ablaze in spring bloom (March-April)", "The famous Singalila ridge walk, precursor to Sandakphu"],
+    "tags": ["peak", "snow", "forest"],
+    "description": "The Tonglu-Tumling section of the Singalila ridge is a shorter, quieter alternative to the full Sandakphu-Phalut traverse. The ridge walk from Maneybhanjang climbs through superb rhododendron forest to Tonglu (3070 m) with Kanchenjunga views, and continues to the Nepal border village of Tumling.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Maneybhanjang", "coords": [88.07, 27.05], "altitudeM": 2134},
+      {"name": "Chitrey", "coords": [88.03, 27.07], "altitudeM": 2440},
+      {"name": "Tonglu", "coords": [88.0, 27.1], "altitudeM": 3070},
+      {"name": "Tumling", "coords": [87.97, 27.14], "altitudeM": 2970}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Maneybhanjang", "to": "Chitrey", "distanceKm": 8, "elevationM": 2440, "notes": "Gradual ascent through forest."},
+      {"day": 2, "from": "Chitrey", "to": "Tonglu", "distanceKm": 8, "elevationM": 3070, "notes": "Steep ascent to ridge; panoramic views."},
+      {"day": 3, "from": "Tonglu", "to": "Tumling and return or continue to Maneybhanjang", "distanceKm": 8, "elevationM": 2970, "notes": "Ridge walk to Tumling, then descend."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[88.07, 27.05], [88.03, 27.07], [88.0, 27.1], [87.97, 27.14]]}
+  },
+  {
+    "slug": "maenam-hill-sikkim",
+    "name": "Maenam Hill Trek",
+    "country": "India",
+    "region": "Sikkim",
+    "startCoords": [88.49, 27.39],
+    "distanceKm": 14,
+    "elevationGainM": 1100,
+    "maxAltitudeM": 3302,
+    "durationDays": 1,
+    "difficulty": "Moderate",
+    "bestMonths": ["March", "April", "May", "October", "November"],
+    "permitInfo": "Sikkim Protected Area Permit required; available online at sikkimtourism.gov.in or at Rangpo entry check-post. No separate inner-line needed for most of Sikkim. Maenam Wildlife Sanctuary entry at the forest gate.",
+    "nearestTown": "Ravangla",
+    "howToReach": "Drive from Gangtok (65 km) or New Jalpaiguri to Ravangla. The trailhead is about 8 km from Ravangla town.",
+    "safetyNotes": ["Start by 7 AM to reach summit before afternoon cloud sets in.", "Cold at the summit year-round; carry a wind layer.", "Red panda habitat; stay on the trail."],
+    "highlights": ["Summit at 3302 m with views of Kanchenjunga, Pandim and Narshing", "Maenam Wildlife Sanctuary dense temperate forest", "Ani Gompa Buddhist nunnery near the summit"],
+    "tags": ["peak", "forest", "temple", "cultural"],
+    "description": "Maenam Hill at 3302 m rises behind Ravangla in South Sikkim and is one of the most accessible high-altitude day treks in the state. The trail climbs through dense temperate forest in the Maenam Wildlife Sanctuary to a small Buddhist nunnery and an open summit with a spectacular Kanchenjunga panorama.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Forest gate", "coords": [88.49, 27.39], "altitudeM": 2200},
+      {"name": "Ani Gompa", "coords": [88.49, 27.42], "altitudeM": 3100},
+      {"name": "Maenam summit", "coords": [88.49, 27.43], "altitudeM": 3302}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Forest gate", "to": "Summit and return", "distanceKm": 14, "elevationM": 3302, "notes": "Start early; cold summit. Return by early afternoon."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[88.49, 27.39], [88.49, 27.42], [88.49, 27.43]]}
+  },
+  {
+    "slug": "tendong-hill-sikkim",
+    "name": "Tendong Hill Trek",
+    "country": "India",
+    "region": "Sikkim",
+    "startCoords": [88.45, 27.26],
+    "distanceKm": 10,
+    "elevationGainM": 700,
+    "maxAltitudeM": 2623,
+    "durationDays": 1,
+    "difficulty": "Moderate",
+    "bestMonths": ["March", "April", "May", "October", "November"],
+    "permitInfo": "Sikkim Protected Area Permit required. No additional permit for Tendong.",
+    "nearestTown": "Namchi",
+    "howToReach": "Drive from Namchi (13 km) or Jorethang to the Tendong forest gate. Namchi is accessible by road from Gangtok (78 km).",
+    "safetyNotes": ["Trail is in forest; leeches active after rain.", "Mist sets in by mid-morning in spring and autumn; start early.", "Some sections are steep; trekking poles helpful."],
+    "highlights": ["Sacred hill revered by Lepchas as the refuge peak during floods", "Dense primeval forest with oak, magnolia and rhododendron", "Views of the Teesta valley and distant Kanchenjunga"],
+    "tags": ["peak", "forest", "cultural", "temple"],
+    "description": "Tendong Hill at 2623 m is sacred to the Lepcha people, who regard it as the refuge from which their ancestors survived a great flood. The trek through the Tendong forest reserve passes through some of the best-preserved primeval forest in South Sikkim, with an ancient monastery near the summit.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Forest gate", "coords": [88.45, 27.26], "altitudeM": 1900},
+      {"name": "Mid-forest camp", "coords": [88.44, 27.28], "altitudeM": 2300},
+      {"name": "Tendong summit", "coords": [88.44, 27.29], "altitudeM": 2623}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Forest gate", "to": "Summit and return", "distanceKm": 10, "elevationM": 2623, "notes": "Start early; monastery visit at summit."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[88.45, 27.26], [88.44, 27.28], [88.44, 27.29]]}
+  },
+  {
+    "slug": "siroy-hills-manipur",
+    "name": "Siroy Hills Trek",
+    "country": "India",
+    "region": "Manipur",
+    "startCoords": [94.01, 25.08],
+    "distanceKm": 14,
+    "elevationGainM": 800,
+    "maxAltitudeM": 2835,
+    "durationDays": 2,
+    "difficulty": "Moderate",
+    "bestMonths": ["April", "May", "October", "November"],
+    "permitInfo": "Inner Line Permit mandatory for all Indian nationals visiting Manipur; apply online at manipurilponline.mn.gov.in or at Manipur House in Delhi and other cities. Check current travel advisories for Manipur before visiting.",
+    "nearestTown": "Ukhrul",
+    "howToReach": "Fly to Imphal, then drive about 85 km north-east to Ukhrul. Ukhrul is the district headquarters and the base for Siroy.",
+    "safetyNotes": ["Check current travel advisories before visiting Manipur.", "ILP checks are strict; carry original permit.", "April-May is the best time to see the Siroy lily in bloom."],
+    "highlights": ["Siroy Lily (Lilium mackliniae), endemic to this hill and found nowhere else", "Summit views across the Naga-Manipur border hills", "Tangkhul Naga tribal culture and village homestays"],
+    "tags": ["peak", "forest", "cultural"],
+    "description": "Siroy Hills in Ukhrul district is the only place on earth where the Siroy lily (Lilium mackliniae) grows wild. The trek to the 2835 m summit passes through Tangkhul Naga villages to open grassland slopes carpeted with the rare lily in April-May. The summit view extends across the Naga Hills toward Myanmar.",
+    "dataSource": "Route approximate - based on known waypoints",
+    "waypoints": [
+      {"name": "Ukhrul town", "coords": [94.01, 25.08], "altitudeM": 1800},
+      {"name": "Forest camp", "coords": [94.03, 25.06], "altitudeM": 2400},
+      {"name": "Siroy summit", "coords": [94.04, 25.05], "altitudeM": 2835}
+    ],
+    "itinerary": [
+      {"day": 1, "from": "Ukhrul", "to": "Forest camp", "distanceKm": 7, "elevationM": 2400, "notes": "Drive and walk to camp near the lily zone."},
+      {"day": 2, "from": "Forest camp", "to": "Summit and return to Ukhrul", "distanceKm": 7, "elevationM": 2835, "notes": "Summit push; return to Ukhrul."}
+    ],
+    "route": {"type": "LineString", "coordinates": [[94.01, 25.08], [94.03, 25.06], [94.04, 25.05]]}
+  }
+]

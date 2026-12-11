@@ -2868,6 +2868,15 @@ const baseTrails: Trail[] = [
 import maharashtraTrails from './trails/maharashtra.json';
 import maharashtra2Trails from './trails/maharashtra-2.json';
 import indiaStatesTrails from './trails/india-states.json';
+import centralEastTrails from './trails/central-east-india.json';
+import northeastTrails from './trails/northeast-india.json';
 
 // Merged dataset: existing curated trails + regional JSON batches (validated by scripts/validate-trails.ts)
-export const trails: Trail[] = [...baseTrails, ...(maharashtraTrails as unknown as Trail[]), ...(maharashtra2Trails as unknown as Trail[]), ...(indiaStatesTrails as unknown as Trail[])];
+export const trails: Trail[] = [
+  ...baseTrails,
+  ...(maharashtraTrails as unknown as Trail[]),
+  ...(maharashtra2Trails as unknown as Trail[]),
+  ...(indiaStatesTrails as unknown as Trail[]),
+  ...(centralEastTrails as unknown as Trail[]),
+  ...(northeastTrails as unknown as Trail[]),
+];

@@ -39,7 +39,16 @@ export function filterTrails(trails: Trail[], filters: TrailFilters): Trail[] {
     }
 
     if (filters.region && filters.region !== '') {
-      if (trail.region !== filters.region) return false;
+      // Special grouped regions from the home page cards
+      const NE_STATES = ['Nagaland','Mizoram','Tripura','Manipur','Meghalaya','Arunachal Pradesh','Assam','Sikkim'];
+      const MP_GROUP  = ['Madhya Pradesh','Chhattisgarh','Jharkhand'];
+      if (filters.region === 'northeast') {
+        if (!NE_STATES.includes(trail.region)) return false;
+      } else if (filters.region === 'Madhya Pradesh') {
+        if (!MP_GROUP.includes(trail.region)) return false;
+      } else {
+        if (trail.region !== filters.region) return false;
+      }
     }
 
     if (filters.maxDistanceKm !== undefined) {

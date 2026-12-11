@@ -179,6 +179,26 @@ describe('region filter', () => {
     expect(result.length).toBeGreaterThan(0);
     expect(result.every((t) => t.country === 'Nepal')).toBe(true);
   });
+
+  it('northeast grouped region returns trails from NE states', () => {
+    const NE_STATES = ['Nagaland','Mizoram','Tripura','Manipur','Meghalaya','Arunachal Pradesh','Assam','Sikkim'];
+    const result = filterTrails(trails, { region: 'northeast' });
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every((t) => NE_STATES.includes(t.region))).toBe(true);
+  });
+
+  it('Madhya Pradesh grouped region includes MP, Chhattisgarh and Jharkhand', () => {
+    const MP_GROUP = ['Madhya Pradesh','Chhattisgarh','Jharkhand'];
+    const result = filterTrails(trails, { region: 'Madhya Pradesh' });
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every((t) => MP_GROUP.includes(t.region))).toBe(true);
+  });
+
+  it('Odisha filter returns Odisha trails', () => {
+    const result = filterTrails(trails, { region: 'Odisha' });
+    expect(result.length).toBeGreaterThan(0);
+    expect(result.every((t) => t.region === 'Odisha')).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------
