@@ -69,6 +69,11 @@ interface LayerState {
 }
 
 // ---------------------------------------------------------------------------
+// Shared constants
+// ---------------------------------------------------------------------------
+const CLUSTER_MAX_ZOOM = 10;
+
+// ---------------------------------------------------------------------------
 // Mountain SVG glyph (12×12)
 // ---------------------------------------------------------------------------
 const MOUNTAIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2,10 L6,2 L10,10 Z" stroke="white" stroke-width="1.2" fill="none" stroke-linejoin="round"/></svg>`;
@@ -203,6 +208,9 @@ export default function TrailMap({
   const trailTooltipRef = useRef<HTMLDivElement | null>(null);
   // Track layersRef for use inside moveend callback (avoids stale closure)
   const layersRef = useRef<LayerState>({ base: 'openfreemap', waymarked: false, terrain: false });
+  // Refs for callbacks so marker event listeners never capture stale props
+  const onTrailHoverRef = useRef<((slug: string | null) => void) | undefined>(undefined);
+  const onTrailSelectRef = useRef<((slug: string) => void) | undefined>(undefined);
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -227,6 +235,15 @@ export default function TrailMap({
   useEffect(() => {
     layersRef.current = layers;
   }, [layers]);
+
+  // Keep callback refs in sync so marker closures always call the latest function
+  useEffect(() => {
+    onTrailHoverRef.current = onTrailHover;
+  }, [onTrailHover]);
+
+  useEffect(() => {
+    onTrailSelectRef.current = onTrailSelect;
+  }, [onTrailSelect]);
 
   const { showToast } = useToast();
 
@@ -727,8 +744,7 @@ export default function TrailMap({
         const handleClusterClick = () => {
           const src = map.getSource('trails-source') as GeoJSONSource;
           src.getClusterExpansionZoom(cf.clusterId).then((zoom) => {
-            const maxClusterZoom = 10; // matches clusterMaxZoom
-            if ((zoom ?? 0) >= maxClusterZoom) {
+            if ((zoom ?? 0) >= CLUSTER_MAX_ZOOM) {
               // Show list of trails
               src.getClusterLeaves(cf.clusterId, 20, 0).then((leaves) => {
                 removeTooltips();
@@ -784,17 +800,17 @@ export default function TrailMap({
         // Hover: show tooltip and notify parent
         el.addEventListener('mouseenter', () => {
           showTrailTooltip(el, tf.trail);
-          onTrailHover?.(tf.slug);
+          onTrailHoverRef.current?.(tf.slug);
         });
 
         el.addEventListener('mouseleave', () => {
           removeTooltips();
-          onTrailHover?.(null);
+          onTrailHoverRef.current?.(null);
         });
 
         // Click: select and fly
         const handleTrailClick = () => {
-          onTrailSelect?.(tf.slug);
+          onTrailSelectRef.current?.(tf.slug);
           map.flyTo({ center: tf.center, zoom: 12, duration: 700 });
         };
 
@@ -806,7 +822,7 @@ export default function TrailMap({
           }
         });
 
-        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom-left' })
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat(tf.center)
           .addTo(map);
         trailMarkersRef.current.set(tf.slug, marker);
@@ -820,8 +836,6 @@ export default function TrailMap({
       showClusterTooltip,
       showTrailTooltip,
       removeTooltips,
-      onTrailHover,
-      onTrailSelect,
     ]
   );
 
@@ -1033,8 +1047,8 @@ export default function TrailMap({
       // Idempotent: update data if source exists
       if (map.getSource('trails-source')) {
         (map.getSource('trails-source') as GeoJSONSource).setData(geojson);
-        // Re-render markers after data update
-        setTimeout(() => renderMarkersRef.current?.(), 100);
+        // Re-render markers after data settles
+        map.once('idle', () => renderMarkersRef.current?.());
         return;
       }
 
@@ -1042,7 +1056,7 @@ export default function TrailMap({
         type: 'geojson',
         data: geojson,
         cluster: true,
-        clusterMaxZoom: 10,
+        clusterMaxZoom: CLUSTER_MAX_ZOOM,
         clusterRadius: 50,
         clusterProperties: {
           easy_count: ['+', ['case', ['==', ['get', 'difficulty'], 'Easy'], 1, 0]],
@@ -1079,8 +1093,8 @@ export default function TrailMap({
         });
       }
 
-      // Render HTML markers once layers are ready
-      setTimeout(() => renderMarkersRef.current?.(), 100);
+      // Render HTML markers once layers and tiles are ready
+      map.once('idle', () => renderMarkersRef.current?.());
     },
     [trails]
   );
@@ -1353,7 +1367,7 @@ export default function TrailMap({
       }
       // Update trail markers to reflect selection state
       clearTrailMarkers();
-      setTimeout(() => renderMarkersRef.current?.(), 50);
+      map.once('idle', () => renderMarkersRef.current?.());
     });
   }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, trails, whenStyleReady, clearTrailMarkers]);
 
