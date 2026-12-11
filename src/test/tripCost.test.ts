@@ -4,6 +4,7 @@ import {
   computeLegsToBase, computeTrip,
 } from '@/lib/tripCost';
 import type { TrailLogistics } from '@/data/tripLogistics';
+import { TRIP_LOGISTICS } from '@/data/tripLogistics';
 
 // ---------------------------------------------------------------------------
 // Utility
@@ -179,3 +180,81 @@ describe('region filter', () => {
     expect(result.every((t) => t.country === 'Nepal')).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// TripPlanner button & logistics tests
+// ---------------------------------------------------------------------------
+
+describe('TripPlanner: missing logistics still produces estimate', () => {
+  it('a trail with no logistics entry still produces a bus estimate', () => {
+    // alang-madan-kulang now has logistics, use a made-up slug
+    const noLogistics: TrailLogistics | undefined = undefined;
+    const result = computeTrip({
+      logistics: noLogistics,
+      durationDays: 2,
+      travellers: 1,
+      comfort: 'Standard',
+      originToRailheadKm: 200,
+      originToAirportKm: 0,
+    });
+    // Should still return a bus leg
+    expect(result.legsThere.some((l) => l.mode.startsWith('bus'))).toBe(true);
+    expect(result.totalPerPersonMin).toBeGreaterThan(0);
+  });
+
+  it('1 vs 3 travellers scales group total correctly', () => {
+    const r1 = computeTrip({ logistics: undefined, durationDays: 3, travellers: 1, comfort: 'Budget', originToRailheadKm: 300, originToAirportKm: 0 });
+    const r3 = computeTrip({ logistics: undefined, durationDays: 3, travellers: 3, comfort: 'Budget', originToRailheadKm: 300, originToAirportKm: 0 });
+    expect(r3.totalGroupMin).toBe(r3.totalPerPersonMin * 3);
+    expect(r1.totalPerPersonMin).toBe(r3.totalPerPersonMin); // per-person unchanged
+  });
+});
+
+describe('TripPlanner: logistics coverage', () => {
+  it('alang-madan-kulang now has a logistics entry', () => {
+    expect(TRIP_LOGISTICS['alang-madan-kulang']).toBeDefined();
+    expect(TRIP_LOGISTICS['alang-madan-kulang'].baseTown).toBeTruthy();
+  });
+
+  it('all Maharashtra trails either have logistics or produce a fallback estimate', () => {
+    const maharashtraTrails = trails.filter((t) => t.region === 'Maharashtra');
+    expect(maharashtraTrails.length).toBeGreaterThan(0);
+    maharashtraTrails.forEach((trail) => {
+      const logistics = TRIP_LOGISTICS[trail.slug]; // may be undefined — that's OK
+      const result = computeTrip({
+        logistics,
+        durationDays: trail.durationDays,
+        travellers: 2,
+        comfort: 'Standard',
+        originToRailheadKm: 150,
+        originToAirportKm: 0,
+      });
+      expect(result.totalPerPersonMin).toBeGreaterThanOrEqual(0);
+      // Always at least one bus leg
+      expect(result.legsThere.some((l) => l.mode.startsWith('bus'))).toBe(true);
+    });
+  });
+});
+
+describe('TripPlanner: comfort levels', () => {
+  const baseInput = {
+    logistics: TRIP_LOGISTICS['kedarkantha'],
+    durationDays: 6,
+    travellers: 2,
+    originToRailheadKm: 300,
+    originToAirportKm: 310,
+  };
+
+  it('Budget is cheaper than Standard', () => {
+    const b = computeTrip({ ...baseInput, comfort: 'Budget' });
+    const s = computeTrip({ ...baseInput, comfort: 'Standard' });
+    expect(b.trekCostPerPerson).toBeLessThan(s.trekCostPerPerson);
+  });
+
+  it('Standard is cheaper than Comfort', () => {
+    const s = computeTrip({ ...baseInput, comfort: 'Standard' });
+    const c = computeTrip({ ...baseInput, comfort: 'Comfort' });
+    expect(s.trekCostPerPerson).toBeLessThan(c.trekCostPerPerson);
+  });
+});
+

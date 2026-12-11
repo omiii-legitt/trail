@@ -6,6 +6,11 @@ import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import { ToastProvider } from '@/components/ui/Toast';
 import Navbar from '@/components/ui/Navbar';
 import Footer from '@/components/ui/Footer';
+import { trails } from '../../data/trails';
+
+const TRAIL_COUNT = trails.length; // computed at build time — currently 84
+// Round down to nearest 10 for the badge text e.g. 84 → "80+"
+const TRAIL_COUNT_BADGE = `${Math.floor(TRAIL_COUNT / 10) * 10}+`;
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,17 +26,17 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-aoqh.vercel.app'),
   title: {
     template: '%s | Trail Explorer',
-    default: "Trail Explorer \u2013 Discover India & Nepal's Greatest Trails",
+    default: `Trail Explorer \u2013 Discover India & Nepal's Greatest Trails`,
   },
-  description:
-    'Explore 40+ real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.',
+  description: `Explore ${TRAIL_COUNT_BADGE} real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.`,
   manifest: '/manifest.json',
   openGraph: {
-    title: "Trail Explorer \u2013 Discover India & Nepal's Greatest Trails",
-    description:
-      'Explore 40+ real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.',
+    title: `Trail Explorer \u2013 Discover India & Nepal's Greatest Trails`,
+    description: `Explore ${TRAIL_COUNT_BADGE} real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.`,
+    url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-aoqh.vercel.app',
     type: 'website',
     locale: 'en_IN',
   },
