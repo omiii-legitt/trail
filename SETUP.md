@@ -8,25 +8,21 @@
 
 ---
 
-## 2. Run the Schema
+## 2. Run the Schema and Seed Data
 
-1. In the Supabase dashboard, go to **SQL Editor** → **New Query**.
-2. Open `supabase/schema.sql` from this repository.
-3. Paste the entire contents into the SQL Editor and click **Run**.
-4. Confirm all tables (`profiles`, `trails`, `favorites`, `completed_hikes`, `reviews`) appear in the **Table Editor**.
+For the complete SQL run order (schema, column migrations, RLS policies, seed batches, and photo data), follow the instructions in **[supabase/README.md](supabase/README.md)**.
 
----
+After running the seed files, verify with:
 
-## 3. Seed the Trail Data
+```sql
+SELECT count(*) FROM trails;
+```
 
-1. Open **SQL Editor** → **New Query** again.
-2. Open `supabase/seed.sql` from this repository.
-3. Paste the entire contents and click **Run**.
-4. Verify by running `SELECT count(*) FROM trails;` — the result should be **51**.
+The result should be **109**.
 
 ---
 
-## 4. Enable Authentication Providers
+## 3. Enable Authentication Providers
 
 ### Email / Password
 1. Go to **Authentication** → **Providers** → **Email**.
@@ -41,7 +37,7 @@
 
 ---
 
-## 5. Set Redirect URLs
+## 4. Set Redirect URLs
 
 1. In Supabase → **Authentication** → **URL Configuration**:
    - **Site URL**: set to your production Vercel URL, e.g. `https://trail-explorer.vercel.app`
@@ -51,7 +47,7 @@
 
 ---
 
-## 6. Add Environment Variables in Vercel
+## 5. Add Environment Variables in Vercel
 
 1. Go to your Vercel project → **Settings** → **Environment Variables**.
 2. Add the following (found in Supabase → **Project Settings** → **API**):
@@ -67,7 +63,7 @@
 
 ---
 
-## 7. Redeploy
+## 6. Redeploy
 
 After saving environment variables in Vercel:
 
@@ -76,7 +72,7 @@ After saving environment variables in Vercel:
 
 ---
 
-## 8. Local Development
+## 7. Local Development
 
 ```bash
 # Copy the example env file and fill in your values
@@ -99,7 +95,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
 
 ---
 
-## 9. Notes
+## 8. Notes
 
 - The `supabase/schema.sql` creates a trigger that automatically creates a `profiles` row whenever a new user signs up via `auth.users`. No manual profile creation is needed.
 - Row Level Security (RLS) is enabled on all tables. `trails` and `reviews` are publicly readable. All other tables are restricted to the owner.

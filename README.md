@@ -1,125 +1,191 @@
-# Trail Explorer 🏔️
+# Trail Explorer
 
-A beautiful, fast, mobile-first hiking trail explorer focused on **India and Nepal**, built with the best free map stack, real trail data, user accounts, and zero paid services. Deploys on Vercel.
+A full-stack hiking trail explorer for India and Nepal — interactive map, trip planner, user accounts, and photo-verified trail data.
 
-![Screenshot](docs/screenshot.png)
+**Live demo:** https://trail-aoqh.vercel.app
+
+---
+
+## Screenshots
+
+> Images pending — to be added by the owner.
+
+| | |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Explore](docs/screenshots/explore.png) |
+| ![Trail detail](docs/screenshots/trail.png) | ![Planner](docs/screenshots/planner.png) |
 
 ---
 
 ## Features
 
-- **51 real trails** across the Indian Himalayas, Western Ghats, and Nepal — with accurate coordinates, GeoJSON routes built from real landmark waypoints, elevation data, itineraries, and permits
-- **Interactive map** powered by MapLibre GL — clustered pins coloured by difficulty, route highlight on select, hover preview cards, geolocation "Near me"
-- **Layer switcher** — OpenFreeMap (default), OpenTopoMap contour lines, Esri Satellite imagery, Waymarked Trails hiking overlay, and AWS Terrain hillshade with optional 3D terrain
-- **Filter and search** — difficulty, country, region, distance, elevation gain, duration, best month, tags; instant fuzzy search with fly-to
-- **Trail detail pages** — hero, key stats, elevation profile chart, day-by-day itinerary, best season, permits, how to reach, packing checklist, altitude-sickness advice, live weather + 7-day forecast, similar trails, GPX download, share button, Google Maps / OsmAnd links
-- **User accounts** — email/password + Google OAuth via Supabase; favourites, mark-as-completed with date, personal notes, hike log totals, one-star rating and short review per trail per user
-- **Dark / light theme** (defaults to system), metric/imperial units toggle
-- **PWA manifest** with icons
-- **SEO** — per-page metadata, OpenGraph, sitemap, robots.txt, JSON-LD (TouristAttraction), custom 404
-- **Accessible** — keyboard-navigable map controls, ARIA labels, AA contrast, reduced-motion support
-- **Fast** — dynamically-imported map (no SSR), skeleton loaders, `next/image`, Lighthouse 90+ target
+### Discovery
+
+- Filterable explore page with live trail counts (difficulty, region, distance, elevation, duration, season, tags)
+- Sentence-style hero search with fly-to on the map
+- Hikeable-this-month photo strip on the home page
+- Trail of the day (hydration-safe, client-only randomization)
+- Mystery trail reveal
+
+### Map
+
+- MapLibre GL JS with cluster pins colored by difficulty
+- Three basemap styles: standard vector (OpenFreeMap), satellite (Esri), topographic (OpenTopoMap)
+- Route highlight on trail selection, geolocation "Near me"
+
+### Accounts
+
+- Supabase auth with email/password and Google OAuth (`src/app/(auth)/login/page.tsx`)
+- Saved trails, completion tracking with dates, star ratings
+
+### Planning
+
+- Trip planner with route distance and elevation estimates
+- GPX download
+
+### Quality
+
+- Zod schema validation on all trail data
+- Photo approval gate (`image_approved` column) with a local review contact sheet
+- Hero facts with cited sources
 
 ---
 
-## Tech Stack
+## Tech Stack and Architecture
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 16 (App Router) + TypeScript (strict) |
-| Styling | Tailwind CSS 4 |
+| Framework | Next.js (App Router) + TypeScript strict mode |
+| Styling | Tailwind CSS |
 | Map | MapLibre GL JS |
-| Default base map | OpenFreeMap vector style |
-| Extra base layers | OpenTopoMap, Esri World Imagery |
-| Hiking overlay | Waymarked Trails |
-| Terrain / hillshade | AWS Terrain Tiles (Terrarium encoding) |
-| Auth + DB | Supabase (@supabase/ssr, Postgres + RLS) |
-| Weather | Open-Meteo (free, no key) |
-| Charts | Recharts |
-| Search | Fuse.js |
-| Validation | Zod |
+| Auth and database | Supabase (Postgres + RLS) |
+| Hosting | Vercel |
 | Tests | Vitest + React Testing Library |
-| Lint | ESLint + Prettier |
+| Validation | Zod |
+| CI | GitHub Actions |
 
----
-
-## Quick Start
-
-```bash
-git clone https://github.com/omiii-legitt/trail.git
-cd trail
-npm install
-cp .env.example .env.local   # fill in your Supabase credentials
-npm run dev
+```mermaid
+graph LR
+    A[Next.js App Router] --> B[Supabase Postgres / RLS]
+    A --> C[Vercel]
+    A --> D[MapLibre GL]
+    A --> E[GitHub Actions CI]
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+---
 
-The app works without Supabase credentials — trail browsing, the map, and weather all work. Auth and user features require the env vars.
+## Data Model
+
+**`public.trails`** — central table. Key columns:
+
+- `slug` text primary key
+- `route` jsonb — GeoJSON LineString
+- `waypoints` jsonb — array of named points
+- `itinerary` jsonb — day-by-day plan
+- `best_months` text[] — e.g. `{April,May,October,November}`
+- `safety_notes` text[]
+- `highlights` text[]
+- `tags` text[]
+- `image_approved` boolean — photo gate
+
+**`public.saved_trails`** — user-saved trails, scoped to `auth.uid()`
+
+**`public.trail_logs`** — completion records with date, notes, and star rating, scoped to `auth.uid()`
+
+**`public.saved_itineraries`** — user-saved trip plans, scoped to `auth.uid()`
+
+**`auth.users` / `public.profiles`** — Supabase manages authentication; a trigger creates a matching `profiles` row on signup
 
 ---
 
-## Supabase Setup
+## Security Model
 
-See **[SETUP.md](SETUP.md)** for step-by-step instructions on:
-
-- Creating a Supabase project
-- Running the schema and seed SQL
-- Enabling email and Google OAuth
-- Setting redirect URLs
-- Adding environment variables in Vercel
+- Row Level Security is enabled on every user table (`saved_trails`, `trail_logs`, `saved_itineraries`, `profiles`)
+- All user-table policies use `auth.uid() = user_id` — no row is readable or writable by another user
+- DML grants go only to the `authenticated` role; `anon` gets `SELECT` on `public.trails` only
+- The browser client uses only `NEXT_PUBLIC_SUPABASE_ANON_KEY`; `SUPABASE_SERVICE_ROLE_KEY` is never imported in `src/`
+- When Supabase is unreachable, `src/lib/trails-data.ts` falls back to the bundled `data/trails.ts` so trail browsing and the map continue to work
 
 ---
 
-## Data Attribution
+## Engineering Notes
 
-Trail route data is derived from **OpenStreetMap** (© OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright)).
+**Idempotent MapLibre layers on style changes.** The map re-adds source and layer definitions inside a `whenStyleReady` helper each time `style.load` fires, preventing "source already added" errors when the user switches basemaps. The error boundary is in `src/components/map/MapErrorBoundary.tsx`; layer logic is in `src/components/map/TrailMap.tsx`.
 
-| Data | Source |
-|---|---|
-| Base maps | [OpenFreeMap](https://openfreemap.org) |
-| Topographic tiles | [OpenTopoMap](https://opentopomap.org) (CC-BY-SA) |
-| Satellite imagery | [Esri](https://www.esri.com) World Imagery |
-| Hiking route overlay | [Waymarked Trails](https://hiking.waymarkedtrails.org) |
-| Terrain elevation tiles | [Mapzen / Amazon](https://registry.opendata.aws/terrain-tiles/) AWS terrain tiles |
-| Weather data | [Open-Meteo](https://open-meteo.com) |
+**Self-hosted trail photos.** Wikimedia Commons thumbnail URLs reject non-standard widths with 404s, so photos are downloaded and served from `public/trail-photos/` (156 files, ~17 MB). The download script is `scripts/localize-trail-photos.ts`; the matching SQL is `supabase/photos-local.sql`.
 
----
+**Photo approval gate.** Only trails with `image_approved = true` serve photos publicly. `scripts/generate-photo-review.ts` builds a local contact sheet at `scripts/output/photo-review.html` for visual review; the reviewer exports approval SQL from that page.
 
-## Deployment
+**Seed generator.** After jsonb-vs-text[] type mismatches caused silent insert failures, the seed SQL is generated by `scripts/generate-seed.ts` from the actual TypeScript trail data, then validated against an in-process Postgres instance via PGlite by `scripts/validate-seed-sql.mjs`. The fix is documented in git commits `68ec904` and `5e6af7e`.
 
-### Vercel (recommended)
+**RLS policies and grants.** Migration files under `supabase/` add `ENABLE ROW LEVEL SECURITY`, `DROP POLICY IF EXISTS` / `CREATE POLICY` blocks, and explicit `GRANT` statements after every `CREATE TABLE`, making the files safe to re-run. See `supabase/README.md` for the SQL run order.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/omiii-legitt/trail)
+**Hydration-safe trail of the day.** Picking a random trail server-side would cause a hydration mismatch because the server and client would draw different values. `src/components/hero/TrailOfTheDay.tsx` defers the selection to the client using `useEffect` to avoid the mismatch.
 
-Required environment variables in your Vercel project:
-
-| Variable | Where to find it |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API |
-
-Optional:
-
-| Variable | Purpose |
-|---|---|
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL for sitemap and OpenGraph |
-
-Never add `SUPABASE_SERVICE_ROLE_KEY` as a `NEXT_PUBLIC_` variable.
+**Trip cost assumptions.** Cost estimates shown in the trip planner are documented in `src/data/tripLogistics.ts` and `src/data/costAssumptions.ts` and covered by `src/test/tripCost.test.ts`.
 
 ---
 
-## Contributing
+## Getting Started
 
-1. Fork the repository and create a feature branch.
-2. Make your changes — match the existing code style.
-3. Run `npm run lint`, `npm run type-check`, `npm run test`, and `npm run build` before opening a PR.
-4. Open a pull request against `main` with a clear description.
+### Environment variables
 
-Trail data corrections and additions are especially welcome. See `data/trails.ts` and `supabase/seed.sql`.
+Create `.env.local` at the repo root:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+NEXT_PUBLIC_SITE_URL=https://your-deployment.vercel.app
+
+# Optional — for local seeding scripts only, never expose this on the client
+# SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
+```
+
+`.env.local` is in `.gitignore`. Never commit it.
+
+### Commands
+
+```bash
+npm install
+npm run dev    # development server at http://localhost:3000
+npm test       # run the test suite
+npm run build  # production build
+```
+
+### Database setup
+
+For the full SQL run order (schema, migrations, seed data) see **[supabase/README.md](supabase/README.md)**.
+
+---
+
+## Testing and CI
+
+At the time of writing: **23 test files, 272 tests**, all passing with `npx vitest run`.
+
+The CI pipeline at `.github/workflows/ci.yml` runs on every push and pull request:
+
+1. `npm run lint`
+2. `npm run type-check`
+3. `npm run test`
+4. `npm run build`
+
+---
+
+## Data, Attribution and Limitations
+
+- Trail route coordinates are approximate and compiled from public sources; always verify conditions, permits and routes locally before any trek
+- Photos come from Wikimedia Commons; author and license are shown in the UI wherever a photo appears
+- Hero fact sources are logged in `scripts/output/hero-facts-sources.md`
+- Cost estimates in the trip planner are indicative only
 
 ---
 
 ## License
 
-[MIT](LICENSE) © 2026 Trail Explorer contributors.
+[MIT](LICENSE)
+
+---
+
+## Development Approach
+
+Built with AI-assisted tools (Kiro and Claude), with the owner directing requirements, testing and deployment.
