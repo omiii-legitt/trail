@@ -6,6 +6,8 @@ import TrailCard from '@/components/trail/TrailCard';
 import BestMonthPicker from '@/components/ui/BestMonthPicker';
 import CinematicHero from '@/components/hero/CinematicHero';
 import type { CinematicHeroPhoto } from '@/components/hero/CinematicHero';
+import PhotoStrip from '@/components/home/PhotoStrip';
+import type { PhotoStripTrail } from '@/components/home/PhotoStrip';
 import { createClient } from '@/lib/supabase/server';
 
 // ---------------------------------------------------------------------------
@@ -56,15 +58,29 @@ const REGIONS = [
 // Hero section (server component that fetches images + trail count)
 // ---------------------------------------------------------------------------
 
-async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCount: number; startIndex: number }> {
+// Month names for numeric month conversion
+const MONTH_NAMES_FOR_FILTER = [
+  '', // index 0 unused
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+] as const;
+
+interface HeroData {
+  photos: CinematicHeroPhoto[];
+  trailCount: number;
+  startIndex: number;
+  stripTrails: PhotoStripTrail[];
+}
+
+async function fetchHeroData(): Promise<HeroData> {
   // Default fallback count using local data
   const localCount = trails.length;
 
   try {
     const supabase = await createClient();
 
-    // Fetch total trail count and up to 5 trails with photos in parallel
-    const [countResult, photosResult] = await Promise.all([
+    // Fetch total trail count, hero photos, and strip trails in parallel
+    const [countResult, photosResult, stripResult] = await Promise.all([
       (supabase.from('trails').select('id', { count: 'exact', head: true }) as unknown as Promise<{
         count: number | null;
         error: { message: string } | null;
@@ -83,6 +99,22 @@ async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCou
             max_altitude_m: number | null;
             difficulty: string | null;
             description: string | null;
+          }> | null;
+          error: { message: string } | null;
+        }>),
+      (supabase
+        .from('trails')
+        .select('slug, name, image_url, region, max_altitude_m, duration_days, difficulty, best_months')
+        .limit(200) as unknown as Promise<{
+          data: Array<{
+            slug: string;
+            name: string;
+            image_url: string | null;
+            region: string | null;
+            max_altitude_m: number | null;
+            duration_days: number | null;
+            difficulty: string | null;
+            best_months: string[] | null;
           }> | null;
           error: { message: string } | null;
         }>),
@@ -108,17 +140,38 @@ async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCou
     const dateIndex = Math.floor(Date.now() / 86400000);
     const totdIdx = photos.length > 0 ? dateIndex % photos.length : 0;
 
-    return { photos, trailCount, startIndex: totdIdx };
+    // Convert strip trails: best_months from string[] ("January"…) to number[] (1-12)
+    const stripTrails: PhotoStripTrail[] = (stripResult.data ?? []).map((row) => {
+      const bestMonthsNumeric: number[] = (row.best_months ?? [])
+        .map((m) => MONTH_NAMES_FOR_FILTER.indexOf(m as typeof MONTH_NAMES_FOR_FILTER[number]))
+        .filter((n) => n > 0);
+      return {
+        slug: row.slug,
+        name: row.name,
+        image_url: row.image_url ?? undefined,
+        state: row.region ?? undefined,
+        max_altitude: row.max_altitude_m ?? undefined,
+        days: row.duration_days ?? undefined,
+        difficulty: row.difficulty ?? undefined,
+        best_months: bestMonthsNumeric,
+      };
+    });
+
+    return { photos, trailCount, startIndex: totdIdx, stripTrails };
   } catch {
-    return { photos: [], trailCount: localCount, startIndex: 0 };
+    return { photos: [], trailCount: localCount, startIndex: 0, stripTrails: [] };
   }
 }
 
 async function HeroSection() {
-  const { photos, trailCount, startIndex } = await fetchHeroData();
+  const { photos, trailCount, startIndex, stripTrails } = await fetchHeroData();
+  const currentMonth = new Date().getMonth() + 1;
 
   return (
-    <CinematicHero photos={photos} trailCount={trailCount} startIndex={startIndex} />
+    <>
+      <CinematicHero photos={photos} trailCount={trailCount} startIndex={startIndex} />
+      <PhotoStrip trails={stripTrails} currentMonth={currentMonth} />
+    </>
   );
 }
 
