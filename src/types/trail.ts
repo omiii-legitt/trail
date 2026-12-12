@@ -64,4 +64,5 @@ export interface Trail {
   imageLicense?: string;   // e.g. "CC BY-SA 4.0"
   imageSourceUrl?: string; // Wikimedia Commons page URL
   imageApproved?: boolean; // true only after manual review via approve-photos.sql
+  heroFact?: string; // one-line "why it's famous" fact (hero_fact column, PHASE 4)
 }

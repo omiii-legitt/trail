@@ -1,19 +1,18 @@
 /**
  * Phase 4 tests:
- * 1. photoStrip   — only contains trails whose best_months includes the given month.
- * 2. trailOfTheDay — deterministic for a given date, different the next day.
- * 3. heroFallback  — CinematicHero with < 3 photos renders an element with role="img".
- * 4. mysteryTrail  — trail name not in DOM before reveal.
- * 5. filterBar     — filter state maps to correct /explore URL params.
+ * 1. photoStrip   - only contains trails whose best_months includes the given month.
+ * 2. heroFallback - CinematicHero with < 3 photos renders an element with role="img".
+ * 3. mysteryTrail - trail name not in DOM before reveal.
+ * 4. filterBar    - filter state maps to correct /explore URL params.
+ * (Trail of the day session-based random pick: src/test/totd.test.tsx)
  */
 import { describe, it, expect } from 'vitest';
 import { filterPhotoStripTrails } from '@/components/home/PhotoStrip';
 import { buildFilterParams } from '@/components/hero/FilterBar';
 
 // ---------------------------------------------------------------------------
-// 1. photoStrip — month filtering
+// 1. photoStrip - month filtering
 // ---------------------------------------------------------------------------
-
 describe('photoStrip month filter', () => {
   const trails = [
     { slug: 'a', name: 'Trail A', image_url: 'https://example.com/a.jpg', imageApproved: true, best_months: [1, 2, 3] },
@@ -55,57 +54,25 @@ describe('photoStrip month filter', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2. trailOfTheDay — determinism
+// 2. heroFallback - < 3 photos renders SVG ridgeline (role="img")
 // ---------------------------------------------------------------------------
-
-function pickTrailOfTheDay<T>(items: T[], nowMs: number): T {
-  const dateIndex = Math.floor(nowMs / 86400000);
-  return items[dateIndex % items.length];
-}
-
-describe('trailOfTheDay determinism', () => {
-  const photos = [
-    { slug: 'x', name: 'X' },
-    { slug: 'y', name: 'Y' },
-    { slug: 'z', name: 'Z' },
-  ];
-
-  it('returns the same trail for two timestamps on the same day', () => {
-    const t1 = new Date('2024-09-10T00:00:00Z').getTime();
-    const t2 = new Date('2024-09-10T23:59:59Z').getTime();
-    expect(pickTrailOfTheDay(photos, t1).slug).toBe(pickTrailOfTheDay(photos, t2).slug);
-  });
-
-  it('returns a different trail the next day', () => {
-    const day1 = new Date('2024-09-10T12:00:00Z').getTime();
-    const day2 = new Date('2024-09-11T12:00:00Z').getTime();
-    expect(pickTrailOfTheDay(photos, day1).slug).not.toBe(pickTrailOfTheDay(photos, day2).slug);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 3. heroFallback — < 3 photos renders SVG ridgeline (role="img")
-// ---------------------------------------------------------------------------
-
 describe('heroFallback SVG ridgeline', () => {
-  // The CinematicHero component shows a RidgelineFallback when photos.length < 3.
+  // The CinematicHero component shows a RidgelineFallback when photos.length < 2.
   // RidgelineFallback renders an <svg role="img" aria-label="Mountain ridgeline illustration">.
   // We test the condition and structure via a logic check mirroring the component's branch.
-
   function heroShowsRidgeline(photoCount: number): boolean {
-    // Mirrors: const hasEnoughPhotos = photos.length >= 3;
+    // Mirrors: const hasEnoughPhotos = photos.length >= 2;
     // The ridgeline renders when !hasEnoughPhotos.
-    return photoCount < 3;
+    return photoCount < 2;
   }
 
-  it('renders ridgeline fallback when photos < 3', () => {
+  it('renders ridgeline fallback when photos < 2', () => {
     expect(heroShowsRidgeline(0)).toBe(true);
     expect(heroShowsRidgeline(1)).toBe(true);
-    expect(heroShowsRidgeline(2)).toBe(true);
   });
 
-  it('does not render ridgeline when photos >= 3', () => {
-    expect(heroShowsRidgeline(3)).toBe(false);
+  it('does not render ridgeline when photos >= 2', () => {
+    expect(heroShowsRidgeline(2)).toBe(false);
     expect(heroShowsRidgeline(5)).toBe(false);
   });
 
@@ -120,9 +87,8 @@ describe('heroFallback SVG ridgeline', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 4. mysteryTrail — trail name not in DOM before reveal
+// 3. mysteryTrail - trail name not in DOM before reveal
 // ---------------------------------------------------------------------------
-
 interface MysteryState {
   revealed: boolean;
   clueCount: number;
@@ -131,9 +97,9 @@ interface MysteryState {
 
 function getDomText(state: MysteryState): string {
   const parts: string[] = [];
-  if (state.clueCount >= 1) parts.push('Clue 1 — Altitude');
-  if (state.clueCount >= 2) parts.push('Clue 2 — Duration & Difficulty');
-  if (state.clueCount >= 3) parts.push('Clue 3 — Region & Best Months');
+  if (state.clueCount >= 1) parts.push('Clue 1 - Altitude');
+  if (state.clueCount >= 2) parts.push('Clue 2 - Duration & Difficulty');
+  if (state.clueCount >= 3) parts.push('Clue 3 - Region & Best Months');
   if (state.revealed) parts.push(state.trailName);
   return parts.join(' ');
 }
@@ -149,7 +115,7 @@ describe('mysteryTrail name not in DOM before reveal', () => {
     expect(getDomText({ revealed: false, clueCount: 1, trailName })).not.toContain(trailName);
   });
 
-  it('name absent after all 3 clues but before reveal', () => {
+  it('name absent after all 3 clues but before Reveal', () => {
     expect(getDomText({ revealed: false, clueCount: 3, trailName })).not.toContain(trailName);
   });
 
@@ -159,9 +125,8 @@ describe('mysteryTrail name not in DOM before reveal', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 5. filterBar — filter state maps to correct /explore URL params
+// 4. filterBar - filter state maps to correct /explore URL params
 // ---------------------------------------------------------------------------
-
 describe('filterBar URL params', () => {
   it('empty string when all Any', () => {
     expect(buildFilterParams({ difficulty: 'Any', month: 'Any', region: 'Any', length: 'Any' })).toBe('');

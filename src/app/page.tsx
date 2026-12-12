@@ -70,7 +70,6 @@ const MONTH_NAMES_FOR_FILTER = [
 interface HeroData {
   photos: CinematicHeroPhoto[];
   trailCount: number;
-  startIndex: number;
   stripTrails: PhotoStripTrail[];
 }
 
@@ -108,11 +107,12 @@ async function fetchHeroData(): Promise<HeroData> {
       max_altitude: t.maxAltitudeM,
       difficulty: t.difficulty,
       description: t.description,
+      hero_fact: t.heroFact ?? null,
     }));
 
-    // Deterministic Trail of the Day
-    const dateIndex = Math.floor(Date.now() / 86400000);
-    const startIndex = photos.length > 0 ? dateIndex % photos.length : 0;
+    // Trail of the Day is picked client-side (random per visitor, stored in
+    // sessionStorage) inside CinematicHero/TrailOfTheDay — no date-based
+    // start index here.
 
     // Strip trails: all 109 merged trails (image fields populated where available).
     // best_months in local data is string[] like ["December","January"]; convert to number[].
@@ -133,20 +133,23 @@ async function fetchHeroData(): Promise<HeroData> {
       };
     });
 
-    return { photos, trailCount, startIndex, stripTrails };
+    return { photos, trailCount, stripTrails };
   } catch (err) {
     console.error('[hero] fetchHeroData error:', err);
-    return { photos: [], trailCount, startIndex: 0, stripTrails: [] };
+    return { photos: [], trailCount, stripTrails: [] };
   }
 }
 
 async function HeroSection() {
-  const { photos, trailCount, startIndex, stripTrails } = await fetchHeroData();
+  const { photos, trailCount, stripTrails } = await fetchHeroData();
   const currentMonth = new Date().getMonth() + 1;
 
   return (
     <>
-      <CinematicHero photos={photos} trailCount={trailCount} startIndex={startIndex} />
+      {/* totdSlug is intentionally not set here: the Trail of the Day slug is
+          chosen client-side after mount and reported back to CinematicHero
+          through TrailOfTheDay's onTotdPick callback. */}
+      <CinematicHero photos={photos} trailCount={trailCount} />
       <PhotoStrip trails={stripTrails} currentMonth={currentMonth} />
     </>
   );

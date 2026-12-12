@@ -17,10 +17,14 @@ export interface TrailOfTheDayPhoto {
   max_altitude?: number;
   difficulty?: string;
   description?: string;
+  /** One-line "why it's famous" fact (hero_fact column, PHASE 4). */
+  heroFact?: string;
 }
 
 interface TrailOfTheDayProps {
   photos: TrailOfTheDayPhoto[];
+  /** Notifies the parent (CinematicHero) of the resolved TOTD slug. */
+  onTotdPick?: (slug: string | null) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,20 +124,71 @@ function AltitudeDisplay({ altitude }: { altitude: number }) {
 // ---------------------------------------------------------------------------
 
 const STORAGE_KEY = 'totd-dismissed';
+const SLUG_STORAGE_KEY = 'totd-slug';
 
-export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps) {
-  // Only show trails whose photo is approved
-  const photos = rawPhotos.filter((p) => p.imageApproved === true);
-  const [trail] = useState<TrailOfTheDayPhoto | null>(() => {
-    if (!photos.length) return null;
-    const dateIndex = Math.floor(Date.now() / 86400000);
-    return photos[dateIndex % photos.length] ?? null;
-  });
+/** Minimal storage surface so tests can inject an in-memory session store. */
+export interface TotdStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
 
+/**
+ * Phase 3 pick: random per visitor, stable for the session.
+ * - Pool = trails whose photo is approved (imageApproved === true).
+ * - If sessionStorage already holds 'totd-slug' and that slug is still in the
+ *   approved pool, reuse it (stable within the session).
+ * - Otherwise pick randomly, persist the slug, and return it.
+ * - Returns null when the pool has no approved photo.
+ */
+export function resolveTotdSlug(
+  photos: TrailOfTheDayPhoto[],
+  storage?: TotdStorage | null,
+  rng: () => number = Math.random,
+): string | null {
+  const pool = photos.filter((p) => p.imageApproved === true && Boolean(p.slug));
+  if (pool.length === 0) return null;
+
+  let stored: string | null = null;
+  try {
+    stored = storage ? storage.getItem(SLUG_STORAGE_KEY) : null;
+  } catch {
+    stored = null;
+  }
+  if (stored) {
+    const match = pool.find((p) => p.slug === stored);
+    if (match) return stored;
+  }
+
+  const picked = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+  try {
+    storage?.setItem(SLUG_STORAGE_KEY, picked.slug);
+  } catch {
+    // sessionStorage unavailable; keep the in-memory pick only
+  }
+  return picked.slug;
+}
+
+export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps) {
+  // Server render shows nothing (no hydration mismatch); the trail is chosen
+  // randomly after mount and persisted in sessionStorage for the session.
+  const [slug, setSlug] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [dismissed, setDismissed] = useState<boolean | null>(null);
   const [fadingOut, setFadingOut] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+
+  // Keep the latest props in refs so the resolve effect can run exactly once.
+  // These sync effects are declared before the resolve effect so the refs are
+  // up to date when it runs.
+  const photosRef = useRef(photos);
+  const onPickRef = useRef(onTotdPick);
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+  useEffect(() => {
+    onPickRef.current = onTotdPick;
+  }, [onTotdPick]);
 
   // Define dismiss before effects that reference it
   const dismiss = useCallback(() => {
@@ -143,17 +198,50 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
     } catch {
       // sessionStorage unavailable; dismiss in-memory only
     }
-    setTimeout(() => setDismissed(true), 200);
+    setTimeout(() => setDismissed(true), 300);
   }, []);
 
   useEffect(() => {
+    let picked: string | null = null;
     try {
-      const val = sessionStorage.getItem(STORAGE_KEY) === '1';
-      queueMicrotask(() => setDismissed(val));
+      picked = resolveTotdSlug(photosRef.current, sessionStorage);
     } catch {
-      queueMicrotask(() => setDismissed(false));
+      picked = null;
     }
+    setSlug(picked);
+    onPickRef.current?.(picked);
+
+    let isDismissed = false;
+    try {
+      isDismissed = sessionStorage.getItem(STORAGE_KEY) === '1';
+    } catch {
+      isDismissed = false;
+    }
+    setDismissed(isDismissed);
   }, []);
+
+  // Fade the card in on the frame after it first renders (opacity 0 → 1).
+  useEffect(() => {
+    if (!slug || dismissed) return;
+    const id = setTimeout(() => setMounted(true), 0);
+    return () => clearTimeout(id);
+  }, [slug, dismissed]);
+
+  // Only show trails whose photo is approved
+  const trail =
+    slug !== null
+      ? photos.find((p) => p.slug === slug && p.imageApproved === true) ?? null
+      : null;
+
+  // Hero fact first (PHASE 4); fall back to the first 100 chars of description.
+  const teaser = trail
+    ? trail.heroFact ||
+      (trail.description
+        ? trail.description.length > 100
+          ? `${trail.description.slice(0, 100)}…`
+          : trail.description
+        : undefined)
+    : undefined;
 
   // Esc key dismissal when focus is inside the card
   useEffect(() => {
@@ -197,8 +285,8 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
           WebkitBackdropFilter: 'blur(12px)',
           border: '1px solid rgba(255,255,255,0.12)',
           boxShadow: '0 4px 24px rgba(0,0,0,0.3)',
-          opacity: fadingOut ? 0 : 1,
-          transition: 'opacity 200ms ease',
+          opacity: fadingOut || !mounted ? 0 : 1,
+          transition: 'opacity 300ms ease',
         }}
       >
         {/* Close button */}
@@ -317,8 +405,8 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
             )}
           </div>
 
-          {/* Description teaser */}
-          {trail.description && (
+          {/* Hero fact (PHASE 4) or description teaser */}
+          {teaser && (
             <p
               style={{
                 fontSize: '0.72rem',
@@ -331,7 +419,7 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
                 overflow: 'hidden',
               }}
             >
-              {trail.description}
+              {teaser}
             </p>
           )}
         </Link>
@@ -346,8 +434,8 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
         ref={cardRef}
         className="trail-of-the-day-chip lg:hidden"
         style={{
-          opacity: fadingOut ? 0 : 1,
-          transition: 'opacity 200ms ease',
+          opacity: fadingOut || !mounted ? 0 : 1,
+          transition: 'opacity 300ms ease',
         }}
       >
         {/* Collapsed chip */}
@@ -497,6 +585,22 @@ export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps)
                   </>
                 )}
               </div>
+              {teaser && (
+                <p
+                  style={{
+                    fontSize: '0.72rem',
+                    color: 'rgba(255,255,255,0.65)',
+                    margin: '0.4rem 0 0 0',
+                    lineHeight: 1.45,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                  }}
+                >
+                  {teaser}
+                </p>
+              )}
             </Link>
           </div>
         )}

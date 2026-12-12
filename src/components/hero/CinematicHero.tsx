@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useReducer, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Shuffle, Pause, Play } from 'lucide-react';
@@ -21,6 +21,8 @@ export interface CinematicHeroPhoto {
   max_altitude?: number;
   difficulty?: string;
   description?: string;
+  /** One-line "why it's famous" fact (hero_fact column, PHASE 4). */
+  hero_fact?: string | null;
 }
 
 interface CinematicHeroProps {
@@ -28,6 +30,13 @@ interface CinematicHeroProps {
   trailCount: number;
   /** Optional: index in the photos array to start the crossfade on. */
   startIndex?: number;
+  /**
+   * Optional: slug of the trail of the day. When set and present in the
+   * photos array, the crossfade starts on that photo's index instead of 0.
+   * The Trail of the Day slug is chosen client-side after mount, so
+   * CinematicHero also tracks it internally via TrailOfTheDay's callback.
+   */
+  totdSlug?: string;
 }
 
 // ─── SVG Ridgeline fallback ──────────────────────────────────────────────────
@@ -102,7 +111,7 @@ function RidgelineFallback() {
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export default function CinematicHero({ photos: rawPhotos, trailCount, startIndex }: CinematicHeroProps) {
+export default function CinematicHero({ photos: rawPhotos, trailCount, startIndex, totdSlug }: CinematicHeroProps) {
   // Only show photos that are explicitly approved
   const photos = rawPhotos.filter((p) => p.image_approved === true);
   const hasEnoughPhotos = photos.length >= 2;
@@ -113,10 +122,7 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
       ? startIndex
       : 0;
 
-  const [activeIdx, dispatch] = useReducer(
-    (current: number) => (current + 1) % Math.max(photos.length, 1),
-    initialIdx,
-  );
+  const [activeIdx, setActiveIdx] = useState(initialIdx);
   const [paused, setPaused] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
   const [mysteryOpen, setMysteryOpen] = useState(false);
@@ -135,13 +141,31 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
   // Crossfade timer
   useEffect(() => {
     if (!hasEnoughPhotos || prefersReduced || paused) return;
-    timerRef.current = setInterval(() => dispatch(), 9000);
+    timerRef.current = setInterval(() => {
+      setActiveIdx((i) => (i + 1) % Math.max(photos.length, 1));
+    }, 9000);
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [hasEnoughPhotos, prefersReduced, paused]);
+  }, [hasEnoughPhotos, prefersReduced, paused, photos.length]);
 
-  const currentPhoto = photos[activeIdx] ?? null;
+  // Trail of the Day: an explicit prop wins; otherwise use the slug reported
+  // by TrailOfTheDay after mount. Start the crossfade on that photo's index.
+  const [internalTotdSlug, setInternalTotdSlug] = useState<string | null>(null);
+  const effectiveTotdSlug = totdSlug ?? internalTotdSlug;
+  const totdPhotoIndex = effectiveTotdSlug
+    ? photos.findIndex((p) => p.slug === effectiveTotdSlug)
+    : -1;
+
+  // Derive the visible photo without setState-in-effect: `activeIdx` counts
+  // crossfade steps from `initialIdx`; the TOTD index (when known) becomes
+  // the slideshow's starting photo.
+  const photoCount = Math.max(photos.length, 1);
+  const stepsTaken = (activeIdx - initialIdx + photoCount) % photoCount;
+  const startIdx = totdPhotoIndex >= 0 ? totdPhotoIndex : initialIdx;
+  const displayIdx = (startIdx + stepsTaken) % photoCount;
+
+  const currentPhoto = photos[displayIdx] ?? null;
 
   // Build TrailOfTheDay-compatible photo list (photos have all fields already)
   const totdPhotos: TrailOfTheDayPhoto[] = photos.map((p) => ({
@@ -153,6 +177,7 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
     max_altitude: p.max_altitude,
     difficulty: p.difficulty,
     description: p.description,
+    heroFact: p.hero_fact ?? undefined,
   }));
 
   // Build MysteryTrail-compatible list from the same photos
@@ -181,9 +206,9 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
               key={photo.slug}
               className="absolute inset-0"
               style={{
-                opacity: idx === activeIdx ? 1 : 0,
+                opacity: idx === displayIdx ? 1 : 0,
                 transition: prefersReduced ? 'none' : 'opacity 1.4s ease-in-out',
-                zIndex: idx === activeIdx ? 1 : 0,
+                zIndex: idx === displayIdx ? 1 : 0,
               }}
             >
               {!failedSlugs.has(photo.slug) && (
@@ -194,7 +219,7 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
                   sizes="100vw"
                   className={[
                     'object-cover',
-                    !prefersReduced && idx === activeIdx ? 'hero-ken-burns' : '',
+                    !prefersReduced && idx === displayIdx ? 'hero-ken-burns' : '',
                   ].filter(Boolean).join(' ')}
                   priority={idx === 0}
                   loading={idx === 0 ? 'eager' : 'lazy'}
@@ -300,7 +325,7 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
           {/* Trail of the Day chip — mobile/tablet only, in normal flow below the filter bar */}
           {totdPhotos.length > 0 && (
             <div className="lg:hidden mt-4">
-              <TrailOfTheDay photos={totdPhotos} />
+              <TrailOfTheDay photos={totdPhotos} onTotdPick={setInternalTotdSlug} />
             </div>
           )}
         </div>
@@ -309,7 +334,7 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
       {/* Trail of the Day card — desktop only, absolutely positioned bottom-right */}
       {totdPhotos.length > 0 && (
         <div className="hidden lg:block">
-          <TrailOfTheDay photos={totdPhotos} />
+          <TrailOfTheDay photos={totdPhotos} onTotdPick={setInternalTotdSlug} />
         </div>
       )}
 
