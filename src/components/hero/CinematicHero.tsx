@@ -217,13 +217,14 @@ export default function CinematicHero({ photos, trailCount, startIndex }: Cinema
         style={{
           background:
             'linear-gradient(to bottom, rgba(5,15,8,0.65) 0%, rgba(5,15,8,0.10) 25%, rgba(5,15,8,0.10) 30%, rgba(5,15,8,0.72) 70%, rgba(5,15,8,0.88) 100%)',
+          pointerEvents: 'none',
         }}
         aria-hidden="true"
       />
       {/* Faint forest-green colour tint */}
       <div
         className="absolute inset-0 z-10"
-        style={{ background: 'rgba(11,31,20,0.18)' }}
+        style={{ background: 'rgba(11,31,20,0.18)', pointerEvents: 'none' }}
         aria-hidden="true"
       />
 
@@ -291,12 +292,21 @@ export default function CinematicHero({ photos, trailCount, startIndex }: Cinema
 
           {/* Filter bar */}
           <FilterBar />
+
+          {/* Trail of the Day chip — mobile/tablet only, in normal flow below the filter bar */}
+          {totdPhotos.length > 0 && (
+            <div className="lg:hidden mt-4">
+              <TrailOfTheDay photos={totdPhotos} />
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Trail of the Day card */}
+      {/* Trail of the Day card — desktop only, absolutely positioned bottom-right */}
       {totdPhotos.length > 0 && (
-        <TrailOfTheDay photos={totdPhotos} />
+        <div className="hidden lg:block">
+          <TrailOfTheDay photos={totdPhotos} />
+        </div>
       )}
 
       {/* Pause / play button (only when crossfade is active) */}

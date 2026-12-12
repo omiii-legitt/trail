@@ -6,8 +6,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import ReactDOM from 'react-dom';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, Search, Check } from 'lucide-react';
 import { trails as allTrails } from '../../../data/trails';
 import { filterTrails } from '@/lib/filters';
 import type { Difficulty } from '@/types/trail';
@@ -51,7 +52,7 @@ const LENGTH_OPTIONS: Array<{ value: LengthOption; label: string; range: [number
   { value: '7+', label: '7+ days', range: [7, 30] },
 ];
 
-// Pre-compute regions with counts (runs once at module load, client-only)
+// Pre-compute regions with counts
 const REGIONS_WITH_COUNTS: Array<{ region: string; count: number }> = (() => {
   const counts = new Map<string, number>();
   for (const t of allTrails) {
@@ -81,7 +82,7 @@ export function buildFilterParams(state: FilterState): string {
 }
 
 // ---------------------------------------------------------------------------
-// Compute live matching trail count from filter state
+// Compute live matching trail count
 // ---------------------------------------------------------------------------
 
 export function countMatchingTrails(state: FilterState): number {
@@ -95,7 +96,321 @@ export function countMatchingTrails(state: FilterState): number {
 }
 
 // ---------------------------------------------------------------------------
-// Popover / bottom-sheet selector
+// Portal panel — rendered into document.body, positioned via getBoundingClientRect
+// ---------------------------------------------------------------------------
+
+interface PortalPanelProps {
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  id: string;
+  label: string;
+  displayValue: string;
+  options: Array<{ value: string; label: string; detail?: string }>;
+  onSelect: (v: string) => void;
+  onClose: () => void;
+  isMobile: boolean;
+}
+
+function PortalPanel({
+  triggerRef,
+  id,
+  label,
+  displayValue,
+  options,
+  onSelect,
+  onClose,
+  isMobile,
+}: PortalPanelProps) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+
+  // Compute position from trigger rect
+  const reposition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const panelHeight = Math.min(320, window.innerHeight * 0.7);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    let top: number;
+    if (spaceBelow < panelHeight + 8 && rect.top > panelHeight + 8) {
+      // Flip above
+      top = rect.top - panelHeight - 8;
+    } else {
+      top = rect.bottom + 8;
+    }
+    setPos({
+      top,
+      left: rect.left,
+      width: Math.max(rect.width, 200),
+    });
+  }, [triggerRef]);
+
+  useEffect(() => {
+    reposition();
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, [reposition]);
+
+  // Focus first option on open
+  useEffect(() => {
+    const first = listRef.current?.querySelector<HTMLElement>('[role="option"]');
+    if (first) first.focus();
+  }, []);
+
+  // Close on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (panelRef.current && panelRef.current.contains(target)) return;
+      if (triggerRef.current && triggerRef.current.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [onClose, triggerRef]);
+
+  // Keyboard: Esc / Tab close; arrows navigate
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        triggerRef.current?.focus();
+      } else if (e.key === 'Tab') {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [onClose, triggerRef]);
+
+  const handleListKeyDown = (e: React.KeyboardEvent) => {
+    const items = listRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
+    if (!items) return;
+    const arr = Array.from(items);
+    const focused = document.activeElement as HTMLElement;
+    const idx = arr.indexOf(focused);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      arr[Math.min(idx + 1, arr.length - 1)]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      arr[Math.max(idx - 1, 0)]?.focus();
+    }
+  };
+
+  const select = (val: string) => {
+    onSelect(val);
+    onClose();
+    triggerRef.current?.focus();
+  };
+
+  // Mobile: bottom sheet
+  if (isMobile) {
+    return ReactDOM.createPortal(
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          background: 'rgba(0,0,0,0.5)',
+        }}
+        onClick={onClose}
+        role="presentation"
+      >
+        <div
+          ref={panelRef}
+          style={{
+            borderRadius: '1rem 1rem 0 0',
+            background: 'rgba(11,31,20,0.98)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            maxHeight: '70vh',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+          onClick={(e) => e.stopPropagation()}
+          role="presentation"
+        >
+          {/* Drag handle */}
+          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.75rem', paddingBottom: '0.25rem' }}>
+            <div style={{ width: '2.5rem', height: '4px', borderRadius: '2px', background: 'rgba(255,255,255,0.3)' }} />
+          </div>
+          <p
+            style={{
+              textAlign: 'center',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              textTransform: 'uppercase',
+              letterSpacing: '0.07em',
+              padding: '0.5rem',
+              color: 'rgba(232,217,181,0.7)',
+              margin: 0,
+            }}
+          >
+            {label}
+          </p>
+          <ul
+            ref={listRef}
+            id={`${id}-listbox`}
+            role="listbox"
+            aria-label={label}
+            style={{ overflowY: 'auto', flex: 1 }}
+            onKeyDown={handleListKeyDown}
+          >
+            {options.map((opt) => {
+              const isSelected = opt.label === displayValue || opt.value === displayValue;
+              return (
+                <li
+                  key={opt.value}
+                  id={`${id}-opt-${opt.value}`}
+                  role="option"
+                  aria-selected={isSelected}
+                  tabIndex={0}
+                  onClick={() => select(opt.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(opt.value); }
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    padding: '0 1.5rem',
+                    minHeight: '44px',
+                    fontSize: '0.875rem',
+                    cursor: 'pointer',
+                    outline: 'none',
+                    color: isSelected ? '#fff' : 'rgba(255,255,255,0.8)',
+                    background: isSelected ? 'rgba(22,101,52,0.5)' : 'transparent',
+                  }}
+                  onMouseEnter={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.1)'; }}
+                  onMouseLeave={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                  onFocus={(e) => { (e.currentTarget as HTMLElement).style.outline = '2px solid #E8D9B5'; (e.currentTarget as HTMLElement).style.outlineOffset = '-2px'; }}
+                  onBlur={(e) => { (e.currentTarget as HTMLElement).style.outline = 'none'; }}
+                >
+                  <span>{opt.label}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    {opt.detail && <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)' }}>{opt.detail}</span>}
+                    {isSelected && <Check className="w-4 h-4 flex-shrink-0" style={{ color: '#E8D9B5' }} strokeWidth={1.5} aria-hidden="true" />}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {/* Done button */}
+          <div style={{ padding: '1rem', flexShrink: 0 }}>
+            <button
+              onClick={onClose}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                borderRadius: '0.75rem',
+                background: '#E8D9B5',
+                color: '#0b1f14',
+                fontWeight: 700,
+                fontSize: '0.875rem',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
+  // Desktop: positioned panel
+  if (!pos) return null;
+
+  return ReactDOM.createPortal(
+    <div
+      ref={panelRef}
+      style={{
+        position: 'fixed',
+        top: pos.top,
+        left: pos.left,
+        minWidth: pos.width,
+        maxWidth: '320px',
+        maxHeight: '320px',
+        overflowY: 'auto',
+        zIndex: 9999,
+        borderRadius: '0.75rem',
+        background: 'rgba(11,31,20,0.95)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        border: '1px solid rgba(255,255,255,0.1)',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+      }}
+      role="presentation"
+    >
+      <ul
+        ref={listRef}
+        id={`${id}-listbox`}
+        role="listbox"
+        aria-label={label}
+        aria-activedescendant={`${id}-opt-${displayValue}`}
+        onKeyDown={handleListKeyDown}
+        style={{ margin: 0, padding: 0, listStyle: 'none' }}
+      >
+        {options.map((opt) => {
+          const isSelected = opt.label === displayValue || opt.value === displayValue;
+          return (
+            <li
+              key={opt.value}
+              id={`${id}-opt-${opt.value}`}
+              role="option"
+              aria-selected={isSelected}
+              tabIndex={0}
+              onClick={() => select(opt.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(opt.value); }
+              }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                padding: '0 1rem',
+                minHeight: '44px',
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                outline: 'none',
+                color: isSelected ? '#fff' : 'rgba(255,255,255,0.8)',
+                background: isSelected ? 'rgba(22,101,52,0.5)' : 'transparent',
+                transition: 'background 100ms',
+              }}
+              onMouseEnter={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.1)'; }}
+              onMouseLeave={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = isSelected ? 'rgba(22,101,52,0.5)' : 'transparent'; }}
+              onFocus={(e) => { (e.currentTarget as HTMLElement).style.outline = '2px solid #E8D9B5'; (e.currentTarget as HTMLElement).style.outlineOffset = '-2px'; }}
+              onBlur={(e) => { (e.currentTarget as HTMLElement).style.outline = 'none'; }}
+            >
+              <span>{opt.label}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {opt.detail && <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)' }}>{opt.detail}</span>}
+                {isSelected && <Check className="w-4 h-4 flex-shrink-0" style={{ color: '#E8D9B5' }} strokeWidth={1.5} aria-hidden="true" />}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>,
+    document.body,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Selector: trigger button + portal panel
 // ---------------------------------------------------------------------------
 
 interface SelectorProps {
@@ -120,65 +435,21 @@ function Selector({
   onClose,
 }: SelectorProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-  // Close on outside click
   useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        onClose();
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [isOpen, onClose]);
-
-  // Close on Escape, return focus to trigger
-  useEffect(() => {
-    if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
-
-  // Arrow-key navigation inside the listbox
-  const handleListKeyDown = (e: React.KeyboardEvent) => {
-    const items = listRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
-    if (!items) return;
-    const arr = Array.from(items);
-    const focused = document.activeElement as HTMLElement;
-    const idx = arr.indexOf(focused);
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      arr[Math.min(idx + 1, arr.length - 1)]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      arr[Math.max(idx - 1, 0)]?.focus();
-    } else if (e.key === 'Tab') {
-      onClose();
-    }
-  };
-
-  const select = useCallback(
-    (val: string) => {
-      onChange(val);
-      onClose();
-      triggerRef.current?.focus();
-    },
-    [onChange, onClose],
-  );
+    const check = () => setIsMobile(window.innerWidth < 640);
+    queueMicrotask(() => {
+      setMounted(true);
+      check();
+    });
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   return (
-    <div ref={containerRef} className="relative h-full flex-1 min-w-0">
-      {/* Trigger */}
+    <div className="relative h-full flex-1 min-w-0">
       <button
         ref={triggerRef}
         id={`${id}-trigger`}
@@ -189,7 +460,7 @@ function Selector({
         aria-label={`${label}: ${displayValue}`}
         onClick={() => (isOpen ? onClose() : onOpen())}
         className="w-full h-full flex flex-col items-start justify-center gap-0.5 px-4 py-3 text-left transition-colors hover:bg-white/10 focus:outline-none focus:bg-white/10 rounded-xl"
-        style={{ minHeight: '44px' }}
+        style={{ minHeight: '44px', pointerEvents: 'auto' }}
       >
         <span
           className="text-[10px] font-semibold uppercase tracking-widest"
@@ -207,131 +478,17 @@ function Selector({
         </span>
       </button>
 
-      {/* Desktop popover */}
-      {isOpen && (
-        <div
-          className={[
-            // Hidden on mobile (bottom sheet takes over), shown md+
-            'hidden md:block',
-            'absolute z-50 top-full mt-2 left-0',
-            'min-w-[180px] max-h-64 overflow-y-auto',
-            'rounded-xl shadow-2xl',
-            'border border-white/20',
-          ].join(' ')}
-          style={{
-            background: 'rgba(11,31,20,0.96)',
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
-          }}
-          role="presentation"
-        >
-          <ul
-            ref={listRef}
-            id={`${id}-listbox`}
-            role="listbox"
-            aria-label={label}
-            aria-activedescendant={`${id}-opt-${displayValue}`}
-            onKeyDown={handleListKeyDown}
-          >
-            {options.map((opt) => (
-              <li
-                key={opt.value}
-                id={`${id}-opt-${opt.value}`}
-                role="option"
-                aria-selected={opt.label === displayValue}
-                tabIndex={0}
-                onClick={() => select(opt.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    select(opt.value);
-                  }
-                }}
-                className={[
-                  'flex items-center justify-between gap-3 px-4 py-2.5 text-sm cursor-pointer',
-                  'min-h-[44px] outline-none transition-colors duration-100',
-                  opt.label === displayValue
-                    ? 'bg-green-800/80 text-white font-medium'
-                    : 'text-gray-200 hover:bg-white/10 focus:bg-white/10',
-                ].join(' ')}
-              >
-                <span>{opt.label}</span>
-                {opt.detail && (
-                  <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                    {opt.detail}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Mobile bottom sheet */}
-      {isOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-50 flex flex-col justify-end"
-          style={{ background: 'rgba(0,0,0,0.5)' }}
-          onClick={onClose}
-          role="presentation"
-        >
-          <div
-            className="rounded-t-2xl overflow-hidden"
-            style={{
-              background: 'rgba(11,31,20,0.98)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              maxHeight: '70vh',
-            }}
-            onClick={(e) => e.stopPropagation()}
-            role="presentation"
-          >
-            {/* Handle */}
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.3)' }} />
-            </div>
-            <p className="text-center text-xs font-semibold uppercase tracking-widest py-2" style={{ color: 'rgba(232,217,181,0.7)' }}>
-              {label}
-            </p>
-            <ul
-              role="listbox"
-              aria-label={label}
-              className="overflow-y-auto pb-safe-area-inset-bottom"
-              style={{ maxHeight: 'calc(70vh - 80px)' }}
-              onKeyDown={handleListKeyDown}
-            >
-              {options.map((opt) => (
-                <li
-                  key={opt.value}
-                  role="option"
-                  aria-selected={opt.label === displayValue}
-                  tabIndex={0}
-                  onClick={() => select(opt.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      select(opt.value);
-                    }
-                  }}
-                  className={[
-                    'flex items-center justify-between gap-3 px-6 py-3.5 text-sm cursor-pointer',
-                    'min-h-[44px] outline-none transition-colors duration-100',
-                    opt.label === displayValue
-                      ? 'bg-green-800/80 text-white font-medium'
-                      : 'text-gray-200 hover:bg-white/10 focus:bg-white/10',
-                  ].join(' ')}
-                >
-                  <span>{opt.label}</span>
-                  {opt.detail && (
-                    <span className="text-xs" style={{ color: 'rgba(255,255,255,0.4)' }}>
-                      {opt.detail}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+      {mounted && isOpen && (
+        <PortalPanel
+          triggerRef={triggerRef}
+          id={id}
+          label={label}
+          displayValue={displayValue}
+          options={options}
+          onSelect={onChange}
+          onClose={onClose}
+          isMobile={isMobile}
+        />
       )}
     </div>
   );
@@ -344,8 +501,6 @@ function Selector({
 export default function FilterBar() {
   const router = useRouter();
 
-  // Server-side: month is "Any" to avoid hydration mismatch.
-  // After mount: set to current month.
   const [state, setState] = useState<FilterState>({
     difficulty: 'Any',
     month: 'Any',
@@ -363,7 +518,6 @@ export default function FilterBar() {
     });
   }, []);
 
-  // Track which popover is open (only one at a time)
   const [openId, setOpenId] = useState<string | null>(null);
 
   const openSelector = useCallback((id: string) => setOpenId(id), []);
@@ -380,14 +534,11 @@ export default function FilterBar() {
     router.push(params ? `/explore?${params}` : '/explore');
   };
 
-  // Build option lists
   const difficultyOpts = DIFFICULTY_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
-
   const monthOpts = [
     { value: 'Any', label: 'Any' },
     ...MONTHS.map((m) => ({ value: m, label: m })),
   ];
-
   const regionOpts = [
     { value: 'Any', label: 'Anywhere' },
     ...REGIONS_WITH_COUNTS.map(({ region, count }) => ({
@@ -396,38 +547,35 @@ export default function FilterBar() {
       detail: String(count),
     })),
   ];
-
   const lengthOpts = LENGTH_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
 
-  // Display labels for each segment
   const diffDisplay = state.difficulty === 'Any' ? 'Any' : state.difficulty;
   const monthDisplay = state.month === 'Any' ? 'Any' : state.month;
   const regionDisplay = state.region === 'Any' ? 'Anywhere' : state.region;
   const lengthDisplay = LENGTH_OPTIONS.find((o) => o.value === state.length)?.label ?? 'Any';
 
   return (
-    /*
-     * Glass pill: semi-transparent forest-green background + backdrop-blur.
-     * On desktop: single row. On mobile: 2×2 grid with Search below.
-     */
     <div
       className="w-full"
       style={{ maxWidth: '900px' }}
       role="search"
       aria-label="Filter trails"
     >
-      {/* Desktop layout: single row */}
+      {/* Desktop layout */}
       <div
-        className="hidden md:flex items-stretch rounded-2xl overflow-hidden"
+        className="hidden md:flex items-stretch rounded-2xl"
         style={{
           background: 'rgba(11,31,20,0.65)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           border: '1px solid rgba(255,255,255,0.18)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          pointerEvents: 'auto',
+          position: 'relative',
+          zIndex: 25,
+          // No overflow-hidden — that was clipping the panels
         }}
       >
-        {/* Difficulty */}
         <Selector
           id="fb-difficulty"
           label="Difficulty"
@@ -438,11 +586,7 @@ export default function FilterBar() {
           onOpen={() => openSelector('fb-difficulty')}
           onClose={closeSelector}
         />
-
-        {/* Divider */}
         <div className="w-px self-stretch my-3" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
-
-        {/* Month */}
         <Selector
           id="fb-month"
           label="Month"
@@ -453,11 +597,7 @@ export default function FilterBar() {
           onOpen={() => openSelector('fb-month')}
           onClose={closeSelector}
         />
-
-        {/* Divider */}
         <div className="w-px self-stretch my-3" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
-
-        {/* Place */}
         <Selector
           id="fb-region"
           label="Place"
@@ -468,11 +608,7 @@ export default function FilterBar() {
           onOpen={() => openSelector('fb-region')}
           onClose={closeSelector}
         />
-
-        {/* Divider */}
         <div className="w-px self-stretch my-3" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
-
-        {/* Length */}
         <Selector
           id="fb-length"
           label="Length"
@@ -483,8 +619,6 @@ export default function FilterBar() {
           onOpen={() => openSelector('fb-length')}
           onClose={closeSelector}
         />
-
-        {/* Search button */}
         <button
           type="button"
           onClick={handleSearch}
@@ -502,20 +636,22 @@ export default function FilterBar() {
         </button>
       </div>
 
-      {/* Mobile layout: 2×2 grid + search button */}
+      {/* Mobile layout */}
       <div
-        className="md:hidden rounded-2xl overflow-hidden"
+        className="md:hidden rounded-2xl"
         style={{
           background: 'rgba(11,31,20,0.65)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           border: '1px solid rgba(255,255,255,0.18)',
           boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+          pointerEvents: 'auto',
+          position: 'relative',
+          zIndex: 25,
+          // No overflow-hidden here either
         }}
       >
-        {/* 2×2 grid */}
         <div className="grid grid-cols-2">
-          {/* Difficulty */}
           <Selector
             id="fb-difficulty-m"
             label="Difficulty"
@@ -526,10 +662,7 @@ export default function FilterBar() {
             onOpen={() => openSelector('fb-difficulty-m')}
             onClose={closeSelector}
           />
-
-          {/* Right-top divider */}
           <div className="relative">
-            {/* Left border */}
             <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
             <Selector
               id="fb-month-m"
@@ -542,10 +675,7 @@ export default function FilterBar() {
               onClose={closeSelector}
             />
           </div>
-
-          {/* Bottom row */}
           <div className="relative">
-            {/* Top border */}
             <div className="absolute top-0 left-3 right-3 h-px" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
             <Selector
               id="fb-region-m"
@@ -558,11 +688,8 @@ export default function FilterBar() {
               onClose={closeSelector}
             />
           </div>
-
           <div className="relative">
-            {/* Top border */}
             <div className="absolute top-0 left-3 right-3 h-px" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
-            {/* Left border */}
             <div className="absolute left-0 top-3 bottom-3 w-px" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
             <Selector
               id="fb-length-m"
@@ -576,8 +703,6 @@ export default function FilterBar() {
             />
           </div>
         </div>
-
-        {/* Search button full-width */}
         <div className="p-3 pt-0">
           <div className="h-px mx-1 mb-3" style={{ background: 'rgba(255,255,255,0.15)' }} aria-hidden="true" />
           <button

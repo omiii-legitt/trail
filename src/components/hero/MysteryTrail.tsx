@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import ReactDOM from 'react-dom';
 import { X, ChevronRight, Shuffle } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -163,7 +164,11 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
     setRevealed(false);
   }, [trails.length, trailIdx]);
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { queueMicrotask(() => setMounted(true)); }, []);
+
   if (!open || !trail) return null;
+  if (!mounted) return null;
 
   const bestMonthsText =
     trail.best_months && trail.best_months.length > 0
@@ -175,7 +180,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
 
   const teaser = trail.description ? twoSentences(trail.description) : '';
 
-  return (
+  return ReactDOM.createPortal(
     <>
       {/* Backdrop */}
       <div
@@ -183,7 +188,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
         style={{
           position: 'fixed',
           inset: 0,
-          zIndex: 50,
+          zIndex: 9998,
           background: 'rgba(0,0,0,0.65)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
@@ -200,13 +205,11 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
         aria-label="Mystery trail"
         style={{
           position: 'fixed',
-          zIndex: 51,
-          // Mobile: bottom sheet
+          zIndex: 9999,
           bottom: 0,
           left: 0,
           right: 0,
           maxHeight: '70vh',
-          // Desktop overrides via media query class
         }}
         className="mystery-dialog"
       >
@@ -307,7 +310,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
           {/* Scrollable body */}
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {/* Photo — blurred until revealed */}
-            {trail.image_url && (
+            {trail.image_url ? (
               <div
                 style={{
                   position: 'relative',
@@ -330,6 +333,38 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
                     transition: 'filter 600ms ease, transform 600ms ease',
                   }}
                 />
+              </div>
+            ) : (
+              /* No photo: show blurred ridgeline SVG */
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  aspectRatio: '16/9',
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                  background: '#0b1f14',
+                  filter: 'blur(2px)',
+                }}
+                aria-hidden="true"
+              >
+                <svg
+                  viewBox="0 0 1440 900"
+                  preserveAspectRatio="xMidYMid slice"
+                  style={{ width: '100%', height: '100%' }}
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <defs>
+                    <linearGradient id="mt-sky" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0b1f14" />
+                      <stop offset="100%" stopColor="#122819" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="1440" height="900" fill="url(#mt-sky)" />
+                  <path d="M0 520 L200 440 L360 400 L580 370 L790 340 L1010 310 L1230 320 L1440 300 L1440 900 L0 900 Z" fill="#143d22" opacity="0.9" />
+                  <path d="M0 600 L160 550 L320 540 L550 500 L780 470 L1010 450 L1250 440 L1440 440 L1440 900 L0 900 Z" fill="#166534" opacity="0.9" />
+                  <path d="M0 680 L200 650 L400 660 L600 630 L800 640 L1000 610 L1200 620 L1440 610 L1440 900 L0 900 Z" fill="#16a34a" opacity="0.7" />
+                </svg>
               </div>
             )}
 
@@ -543,6 +578,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
