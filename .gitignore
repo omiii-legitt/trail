@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Wikimedia API response cache
 .cache/
+.agents/
+scripts/output/*
+!scripts/output/hero-facts-sources.md
