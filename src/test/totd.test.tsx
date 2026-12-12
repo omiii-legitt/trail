@@ -145,14 +145,28 @@ describe('TrailOfTheDay component', () => {
     expect(screen.queryByText('Aaa')).toBeNull();
   });
 
-  it('falls back to the first 100 characters of the description when heroFact is missing', async () => {
+  it('falls back to the first complete sentence of the description when heroFact is missing', async () => {
+    const description = 'Kedarkantha is a great winter trek. It offers panoramic views.';
+    const photos: TrailOfTheDayPhoto[] = [
+      { image_url: '/trail-photos/a.webp', imageApproved: true, name: 'Trail A', slug: 'a', description },
+    ];
+    render(<TrailOfTheDay photos={photos} />);
+    // Should show only the first sentence, not the full description
+    expect(await screen.findByText('Kedarkantha is a great winter trek.')).toBeTruthy();
+    expect(screen.queryByText(description)).toBeNull();
+  });
+
+  it('shows no teaser when description has no sentence boundary and is long', async () => {
     const longDescription = 'D'.repeat(150);
     const photos: TrailOfTheDayPhoto[] = [
       { image_url: '/trail-photos/a.webp', imageApproved: true, name: 'Trail A', slug: 'a', description: longDescription },
     ];
     render(<TrailOfTheDay photos={photos} />);
-    expect(await screen.findByText(`${'D'.repeat(100)}\u2026`)).toBeTruthy();
-    expect(screen.queryByText(longDescription)).toBeNull();
+    // No teaser — no truncation with "…"
+    await waitFor(() => {
+      expect(screen.queryByText(longDescription)).toBeNull();
+      expect(screen.queryByText(/…/)).toBeNull();
+    });
   });
 
   it('renders no card at all when no approved photos exist', async () => {

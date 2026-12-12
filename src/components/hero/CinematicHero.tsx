@@ -283,7 +283,8 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
               color: 'rgba(255,255,255,0.80)',
               maxWidth: '56ch',
               textShadow: '0 1px 8px rgba(0,0,0,0.4)',
-            }}
+              textWrap: 'balance',
+            } as React.CSSProperties}
           >
             {trailCount} trails across India and Nepal, from Sahyadri forts to Himalayan passes.
           </p>
@@ -321,8 +322,20 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
             </button>
           </div>
 
-          {/* Filter bar */}
-          <FilterBar />
+          {/* Filter bar + Trail of the Day card row */}
+          <div className="flex items-end gap-4">
+            {/* Filter bar — grows to fill available width */}
+            <div className="flex-1 min-w-0">
+              <FilterBar />
+            </div>
+
+            {/* Trail of the Day card — desktop only, right of filter bar */}
+            {totdPhotos.length > 0 && (
+              <div className="hidden lg:block flex-shrink-0" style={{ maxWidth: '320px' }}>
+                <TrailOfTheDay photos={totdPhotos} onTotdPick={setInternalTotdSlug} />
+              </div>
+            )}
+          </div>
 
           {/* Trail of the Day chip — mobile/tablet only, in normal flow below the filter bar */}
           {totdPhotos.length > 0 && (
@@ -332,13 +345,6 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
           )}
         </div>
       </div>
-
-      {/* Trail of the Day card — desktop only, absolutely positioned bottom-right */}
-      {totdPhotos.length > 0 && (
-        <div className="hidden lg:block">
-          <TrailOfTheDay photos={totdPhotos} onTotdPick={setInternalTotdSlug} />
-        </div>
-      )}
 
       {/* Pause / play button (only when crossfade is active) */}
       {hasEnoughPhotos && !prefersReduced && (

@@ -233,15 +233,20 @@ export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps
       ? photos.find((p) => p.slug === slug && p.imageApproved === true) ?? null
       : null;
 
-  // Hero fact first (PHASE 4); fall back to the first 100 chars of description.
-  const teaser = trail
-    ? trail.heroFact ||
-      (trail.description
-        ? trail.description.length > 100
-          ? `${trail.description.slice(0, 100)}…`
-          : trail.description
-        : undefined)
-    : undefined;
+  // Hero fact first (PHASE 4); fall back to the first complete sentence of description.
+  // Never truncate with "…" — either show the full fact or the first complete sentence.
+  const teaser = (() => {
+    if (!trail) return undefined;
+    if (trail.heroFact) return trail.heroFact;
+    if (!trail.description) return undefined;
+    // Extract first complete sentence (ends with . ! or ?)
+    const sentenceEnd = trail.description.search(/[.!?]/);
+    if (sentenceEnd === -1) {
+      // No sentence boundary — show up to 100 chars if short enough, otherwise skip
+      return trail.description.length <= 120 ? trail.description : undefined;
+    }
+    return trail.description.slice(0, sentenceEnd + 1);
+  })();
 
   // Esc key dismissal when focus is inside the card
   useEffect(() => {
@@ -274,11 +279,8 @@ export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps
         ref={cardRef}
         className="trail-of-the-day-card hidden lg:block"
         style={{
-          position: 'absolute',
-          bottom: '5rem',
-          right: '1.5rem',
-          zIndex: 30,
-          maxWidth: '360px',
+          maxWidth: '320px',
+          width: '100%',
           borderRadius: '0.75rem',
           background: 'rgba(11,31,20,0.72)',
           backdropFilter: 'blur(12px)',
@@ -289,23 +291,23 @@ export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps
           transition: 'opacity 300ms ease',
         }}
       >
-        {/* Close button */}
+        {/* Close button — no circle background, 44px tap area */}
         <button
           onClick={handleCloseClick}
           aria-label="Dismiss trail of the day"
           style={{
             position: 'absolute',
-            top: '0.5rem',
-            right: '0.5rem',
+            top: '0.25rem',
+            right: '0.25rem',
             width: '44px',
             height: '44px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            color: 'rgba(255,255,255,0.7)',
+            borderRadius: '0.375rem',
+            background: 'transparent',
+            border: 'none',
+            color: 'rgba(255,255,255,0.55)',
             cursor: 'pointer',
             zIndex: 1,
             outline: 'none',
@@ -317,7 +319,7 @@ export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps
             (e.currentTarget as HTMLElement).style.outline = 'none';
           }}
         >
-          <X className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          <X className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
         </button>
 
         {/* Card body links to trail page */}
@@ -413,10 +415,6 @@ export default function TrailOfTheDay({ photos, onTotdPick }: TrailOfTheDayProps
                 color: 'rgba(255,255,255,0.65)',
                 margin: 0,
                 lineHeight: 1.45,
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
               }}
             >
               {teaser}

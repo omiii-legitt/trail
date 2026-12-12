@@ -629,10 +629,10 @@ export default function FilterBar() {
             minHeight: '44px',
             whiteSpace: 'nowrap',
           }}
-          aria-label={`Search ${matchCount} trails`}
+          aria-label={state.month !== 'Any' ? `Search ${matchCount} trails in ${state.month}` : `Search ${matchCount} trails`}
         >
           <Search className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-          Search {matchCount} trails
+          {state.month !== 'Any' ? `Search ${matchCount} trails in ${state.month}` : `Search ${matchCount} trails`}
         </button>
       </div>
 
@@ -714,10 +714,10 @@ export default function FilterBar() {
               color: '#0b1f14',
               minHeight: '44px',
             }}
-            aria-label={`Search ${matchCount} trails`}
+            aria-label={state.month !== 'Any' ? `Search ${matchCount} trails in ${state.month}` : `Search ${matchCount} trails`}
           >
             <Search className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
-            Search {matchCount} trails
+            {state.month !== 'Any' ? `Search ${matchCount} trails in ${state.month}` : `Search ${matchCount} trails`}
           </button>
         </div>
       </div>
