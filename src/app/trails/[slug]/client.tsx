@@ -1,18 +1,15 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine,
-} from 'recharts';
-import {
   Ruler, TrendingUp, Mountain, Clock, Zap,
   MapPin, Map, Share2, Download,
-  Bookmark, BookmarkCheck, CheckCircle, Circle, User,
-  Route, BarChart2, Cloud, CalendarDays, FileText, Backpack,
+  Bookmark, BookmarkCheck, Heart, Star, CheckCircle2, User,
+  CalendarDays, FileText, Backpack,
   RefreshCw, Wallet, Sparkles,
+  CloudSun, TriangleAlert, Stethoscope, Flag, Target, ArrowDown, TentTree, X,
 } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { TrailMap } from '@/components/map';
@@ -23,7 +20,11 @@ import dynamic from 'next/dynamic';
 
 const TripPlanner = dynamic(() => import('@/components/trail/TripPlanner'), { ssr: false });
 import { generateGPX } from '@/lib/gpx';
-import { createClient } from '@/lib/supabase/client';
+import { useTrailLog, type TrailRating } from '@/hooks/useTrailLog';
+import {
+  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, ReferenceLine,
+} from 'recharts';
 
 // ---------------------------------------------------------------------------
 // Helpers / constants
@@ -198,71 +199,23 @@ function downloadGPX(trail: Trail) {
 }
 
 // ---------------------------------------------------------------------------
-// Bookmark / save button for the hero
+// Bookmark / save button for the hero. Shares useTrailLog with the
+// "Your trail" panel so both controls always agree on saved state.
 // ---------------------------------------------------------------------------
 
 function BookmarkHeroButton({ trail }: { trail: Trail }) {
-  const supabase = useMemo(() => createClient(), []);
-  const [saved, setSaved] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [checkedAuth, setCheckedAuth] = useState(false);
+  const { saved, loading, toggleSave } = useTrailLog(trail.slug);
 
-  useEffect(() => {
-    if (!supabase) { const t = setTimeout(() => setCheckedAuth(true), 0); return () => clearTimeout(t); }
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id ?? null;
-      setUserId(uid);
-      setCheckedAuth(true);
-      if (!uid) return;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any)
-        .from('saved_trails')
-        .select('id')
-        .eq('user_id', uid)
-        .eq('trail_slug', trail.slug)
-        .maybeSingle()
-        .then(({ data: row }: { data: { id: string } | null }) => {
-          if (row) setSaved(true);
-        });
-    });
-  }, [supabase, trail.slug]);
-
-  const toggle = async () => {
-    if (!supabase || !userId) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = supabase as any;
-    setSaving(true);
-    if (saved) {
-      await sb.from('saved_trails').delete().eq('user_id', userId).eq('trail_slug', trail.slug);
-      setSaved(false);
-    } else {
-      const { error } = await sb.from('saved_trails').insert({ user_id: userId, trail_slug: trail.slug });
-      if (!error) setSaved(true);
-    }
-    setSaving(false);
-  };
-
-  if (!checkedAuth) return null;
-
-  if (!userId) {
-    return (
-      <Link
-        href="/login"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm"
-      >
-        <Bookmark className="w-4 h-4" aria-hidden="true" /> Save
-      </Link>
-    );
-  }
+  if (loading) return null;
 
   return (
     <button
-      onClick={toggle}
-      disabled={saving}
+      onClick={() => {
+        void toggleSave();
+      }}
       aria-label={saved ? 'Remove from saved trails' : 'Save this trail'}
       aria-pressed={saved}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors backdrop-blur-sm disabled:opacity-60 ${
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors backdrop-blur-sm ${
         saved
           ? 'bg-forest-500 hover:bg-forest-600 text-white'
           : 'bg-white/20 hover:bg-white/30 text-white'
@@ -275,6 +228,7 @@ function BookmarkHeroButton({ trail }: { trail: Trail }) {
     </button>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Share button
@@ -431,326 +385,232 @@ function PackingChecklist({ trailSlug }: { trailSlug: string }) {
 }
 
 // ---------------------------------------------------------------------------
-// User features (Supabase-backed, shown only when configured + logged in)
+// "Your trail" panel: save, completion + date, and star rating. All state
+// comes from useTrailLog (saved_trails + trail_logs, keyed by trail slug).
 // ---------------------------------------------------------------------------
 
-interface UserTrailFeatureProps {
-  trail: Trail;
-  trailDbId: string | null;
-}
+const RATING_STARS: TrailRating[] = [1, 2, 3, 4, 5];
 
 function StarRating({
   value,
   onChange,
 }: {
-  value: number;
-  onChange: (n: number) => void;
+  value: TrailRating | null;
+  onChange: (n: TrailRating | null) => void;
 }) {
   const [hover, setHover] = useState(0);
+  const [pulse, setPulse] = useState(0);
+  const starRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const dir = e.key === 'ArrowRight' ? 1 : -1;
+    const activeIdx = starRefs.current.findIndex((el) => el === document.activeElement);
+    const base = activeIdx >= 0 ? activeIdx : Math.max((value ?? 1) - 1, 0);
+    const nextIdx = Math.min(RATING_STARS.length - 1, Math.max(0, base + dir));
+    starRefs.current[nextIdx]?.focus();
+  };
+
+  const select = (star: TrailRating) => {
+    setPulse(star);
+    setTimeout(() => setPulse(0), 150);
+    // Clicking the currently selected star clears the rating.
+    onChange(value === star ? null : star);
+  };
+
   return (
-    <div className="flex gap-1" role="group" aria-label="Star rating">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type="button"
-          onClick={() => onChange(star)}
-          onMouseEnter={() => setHover(star)}
-          onMouseLeave={() => setHover(0)}
-          aria-label={`${star} star${star > 1 ? 's' : ''}`}
-          aria-pressed={value >= star}
-          className="text-2xl transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-green-500 rounded"
-        >
-          {(hover || value) >= star ? '⭐' : '☆'}
-        </button>
-      ))}
+    <div
+      role="radiogroup"
+      aria-label="Rate this trail"
+      onKeyDown={handleKeyDown}
+      className="flex gap-1"
+    >
+      {RATING_STARS.map((star) => {
+        const filled = (hover || value || 0) >= star;
+        return (
+          <button
+            key={star}
+            ref={(el) => {
+              starRefs.current[star - 1] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={value !== null && value >= star}
+            aria-label={`${star} star${star > 1 ? 's' : ''}`}
+            tabIndex={value === star || (!value && star === 1) ? 0 : -1}
+            onClick={() => select(star)}
+            onMouseEnter={() => setHover(star)}
+            onMouseLeave={() => setHover(0)}
+            className={`w-11 h-11 grid place-items-center rounded-full focus:outline-none focus:ring-2 focus:ring-green-600 motion-safe:transition-transform motion-safe:duration-[120ms] ${
+              pulse === star ? 'motion-safe:scale-110' : 'motion-safe:hover:scale-110'
+            }`}
+          >
+            <Star
+              className={`w-7 h-7 ${
+                filled ? 'text-amber-500' : 'text-gray-300 dark:text-gray-600'
+              }`}
+              fill={filled ? '#F59E0B' : 'none'}
+              aria-hidden="true"
+            />
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function UserTrailFeatures({ trailDbId }: UserTrailFeatureProps) {
-  const [isFav, setIsFav] = useState(false);
-  const [favId, setFavId] = useState<string | null>(null);
-  const [isCompleted, setIsCompleted] = useState(false);
-  const [completedId, setCompletedId] = useState<string | null>(null);
-  const [completedOn, setCompletedOn] = useState('');
-  const [notes, setNotes] = useState('');
-  const [rating, setRating] = useState(0);
-  const [review, setReview] = useState('');
-  const [reviewId, setReviewId] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [timedOut, setTimedOut] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+function ErrorBanner({ message }: { message: string }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
+  return (
+    <div
+      role="alert"
+      className="flex items-start justify-between gap-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300"
+    >
+      <span className="flex items-center gap-2">
+        <TriangleAlert className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+        {message}
+      </span>
+      <button
+        onClick={() => setDismissed(true)}
+        aria-label="Dismiss error"
+        className="text-red-500 hover:text-red-700 dark:hover:text-red-400"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 
-  const supabase = useMemo(() => createClient(), []);
+function UserTrailFeatures({ trail }: { trail: Trail }) {
+  const {
+    saved,
+    completed,
+    completedOn,
+    rating,
+    loading,
+    timedOut,
+    loadError,
+    saveError,
+    completedError,
+    ratingError,
+    toggleSave,
+    toggleCompleted,
+    setRating,
+    retryLoad,
+  } = useTrailLog(trail.slug);
 
-  useEffect(() => {
-    // Safety net: if loaded never fires within 8s, stop spinning
-    const t = setTimeout(() => setTimedOut(true), 8000);
-    return () => clearTimeout(t);
-  }, []);
+  const today = new Date().toISOString().split('T')[0];
 
-  useEffect(() => {
-    if (!supabase || !trailDbId) {
-      // No DB configured or trail not seeded — stop immediately, don't spin
-      const t = setTimeout(() => setLoaded(true), 0);
-      return () => clearTimeout(t);
-    }
-
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id ?? null;
-      setUserId(uid);
-      if (!uid) {
-        setLoaded(true);
-        return;
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sb = supabase as any;
-
-      Promise.all([
-        sb.from('favorites').select('id').eq('user_id', uid).eq('trail_id', trailDbId).maybeSingle(),
-        sb.from('completed_hikes').select('id,completed_on,notes').eq('user_id', uid).eq('trail_id', trailDbId).maybeSingle(),
-        sb.from('reviews').select('id,rating,body').eq('user_id', uid).eq('trail_id', trailDbId).maybeSingle(),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      ]).then(([favRes, compRes, revRes]: any[]) => {
-        if (favRes.data) { setIsFav(true); setFavId(favRes.data.id); }
-        if (compRes.data) {
-          setIsCompleted(true);
-          setCompletedId(compRes.data.id);
-          setCompletedOn(compRes.data.completed_on);
-          setNotes(compRes.data.notes ?? '');
-        }
-        if (revRes.data) {
-          setRating(revRes.data.rating);
-          setReview(revRes.data.body ?? '');
-          setReviewId(revRes.data.id);
-        }
-        setLoaded(true);
-      }).catch((err: Error) => {
-        setLoadError(err.message ?? 'Failed to load your trail data.');
-        setLoaded(true);
-      });
-    }).catch((err: Error) => {
-      setLoadError(err.message ?? 'Auth error.');
-      setLoaded(true);
-    });
-  }, [supabase, trailDbId]);
-
-  const toggleFav = async () => {
-    if (!supabase || !userId || !trailDbId) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = supabase as any;
-    setSaving(true);
-    if (isFav && favId) {
-      await sb.from('favorites').delete().eq('id', favId);
-      setIsFav(false);
-      setFavId(null);
-    } else {
-      const { data } = await sb
-        .from('favorites')
-        .insert({ user_id: userId, trail_id: trailDbId })
-        .select('id')
-        .single();
-      if (data) {
-        setIsFav(true);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        setFavId((data as any).id);
-      }
-    }
-    setSaving(false);
-  };
-
-  const toggleCompleted = async () => {
-    if (!supabase || !userId || !trailDbId) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = supabase as any;
-    setSaving(true);
-    if (isCompleted && completedId) {
-      await sb.from('completed_hikes').delete().eq('id', completedId);
-      setIsCompleted(false);
-      setCompletedId(null);
-      setCompletedOn('');
-      setNotes('');
-    } else {
-      const date = completedOn || new Date().toISOString().split('T')[0];
-      const { data } = await sb
-        .from('completed_hikes')
-        .insert({ user_id: userId, trail_id: trailDbId, completed_on: date })
-        .select('id')
-        .single();
-      if (data) {
-        setIsCompleted(true);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        setCompletedId((data as any).id);
-      }
-    }
-    setSaving(false);
-  };
-
-  const saveNotes = async () => {
-    if (!supabase || !completedId) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any).from('completed_hikes').update({ notes }).eq('id', completedId);
-  };
-
-  const saveReview = async () => {
-    if (!supabase || !userId || !trailDbId || rating === 0) return;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = supabase as any;
-    setSaving(true);
-    if (reviewId) {
-      await sb.from('reviews').update({ rating, body: review }).eq('id', reviewId);
-    } else {
-      const { data } = await sb
-        .from('reviews')
-        .insert({ user_id: userId, trail_id: trailDbId, rating, body: review })
-        .select('id')
-        .single();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (data) setReviewId((data as any).id);
-    }
-    setSaving(false);
-  };
-
-  if (!loaded && !timedOut) {
+  if (loading && !timedOut) {
     return (
-      <div className="animate-pulse space-y-3">
-        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-48" />
-        <div className="h-10 bg-gray-200 dark:bg-gray-700 rounded-lg w-64" />
+      <div className="animate-pulse space-y-3" aria-busy="true" aria-label="Loading your trail data">
+        <div className="h-11 bg-gray-200 dark:bg-gray-700 rounded-lg w-44" />
+        <div className="h-11 bg-gray-200 dark:bg-gray-700 rounded-lg w-56" />
+        <div className="h-11 bg-gray-200 dark:bg-gray-700 rounded-lg w-64" />
       </div>
     );
   }
 
-  if ((!loaded && timedOut) || loadError) {
+  if (timedOut || loadError) {
     return (
       <div className="rounded-xl border border-red-200 dark:border-red-800 p-4 text-sm text-red-700 dark:text-red-400">
         {loadError ?? 'Could not load your trail data.'}
         <button
-          onClick={() => { setLoaded(false); setTimedOut(false); setLoadError(null); }}
+          onClick={retryLoad}
           className="ml-3 inline-flex items-center gap-1 underline hover:no-underline"
         >
-          <RefreshCw className="w-3.5 h-3.5" /> Retry
+          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Retry
         </button>
-      </div>
-    );
-  }
-
-  if (!userId) {
-    return (
-      <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 text-center">
-        <p className="text-gray-600 dark:text-gray-400 mb-3 text-sm">
-          Sign in to save this trail, track completion, and leave a review.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-green-700 hover:bg-green-800 text-white rounded-lg text-sm font-medium transition-colors"
-        >
-          Sign in
-        </Link>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Favourite + completed */}
-      <div className="flex flex-wrap gap-3">
+      {/* Save + completed + completion date */}
+      <div className="flex flex-wrap items-center gap-3">
         <button
-          onClick={toggleFav}
-          disabled={saving}
-          aria-label={isFav ? 'Remove from favourites' : 'Add to favourites'}
-          aria-pressed={isFav}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 ${
-            isFav
+          onClick={() => {
+            void toggleSave();
+          }}
+          aria-pressed={saved}
+          aria-label={saved ? 'Remove from saved trails' : 'Save this trail'}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+            saved
               ? 'bg-red-50 dark:bg-red-950 border-red-300 dark:border-red-700 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900'
               : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-red-400 dark:hover:border-red-500'
           }`}
         >
-          {isFav ? '❤️ Saved' : '🤍 Save trail'}
+          <Heart
+            className="w-4 h-4"
+            fill={saved ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
+          {saved ? 'Saved' : 'Save trail'}
         </button>
 
         <button
-          onClick={toggleCompleted}
-          disabled={saving}
-          aria-label={isCompleted ? 'Unmark as completed' : 'Mark as completed'}
-          aria-pressed={isCompleted}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 ${
-            isCompleted
+          onClick={() => {
+            void toggleCompleted();
+          }}
+          aria-pressed={completed}
+          aria-label={completed ? 'Unmark as completed' : 'Mark as completed'}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${
+            completed
               ? 'bg-green-50 dark:bg-green-950 border-green-400 dark:border-green-700 text-green-700 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-900'
               : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-green-400 dark:hover:border-green-500'
           }`}
         >
-          {isCompleted ? '✅ Completed' : '🏁 Mark completed'}
+          <CheckCircle2
+            className="w-4 h-4"
+            fill={completed ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
+          {completed ? 'Completed' : 'Mark completed'}
         </button>
 
-        {!isCompleted && (
+        {completed && (
           <input
             type="date"
-            value={completedOn}
-            onChange={(e) => setCompletedOn(e.target.value)}
+            value={completedOn || today}
+            max={today}
+            onChange={(e) => {
+              void toggleCompleted(e.target.value);
+            }}
             aria-label="Completion date"
             className="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-green-600"
           />
         )}
       </div>
 
-      {/* Personal notes */}
-      {isCompleted && (
-        <div>
-          <label
-            htmlFor="trail-notes"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-          >
-            Personal notes
-          </label>
-          <textarea
-            id="trail-notes"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            onBlur={saveNotes}
-            rows={3}
-            placeholder="Trip conditions, recommendations, memories…"
-            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-600 resize-none"
-          />
-          <p className="text-xs text-gray-400 mt-1">Auto-saved when you click away.</p>
-        </div>
-      )}
-
-      {/* Rating + review */}
+      {/* Rating */}
       <div>
         <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Your rating</p>
-        <StarRating value={rating} onChange={setRating} />
-        {rating > 0 && (
-          <div className="mt-3">
-            <label
-              htmlFor="trail-review"
-              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-            >
-              Short review (optional)
-            </label>
-            <textarea
-              id="trail-review"
-              value={review}
-              onChange={(e) => setReview(e.target.value)}
-              rows={2}
-              placeholder="What stood out? Any tips for other hikers?"
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-600 resize-none"
-            />
-            <button
-              onClick={saveReview}
-              disabled={saving}
-              className="mt-2 px-4 py-1.5 bg-green-700 hover:bg-green-800 text-white text-sm rounded-lg transition-colors disabled:opacity-50"
-            >
-              {saving ? 'Saving…' : 'Save review'}
-            </button>
-          </div>
-        )}
+        <StarRating
+          value={rating}
+          onChange={(n) => {
+            void setRating(n);
+          }}
+        />
+        <p className="text-xs text-gray-400 mt-1">
+          Click a star to rate this trail; click the same star again to clear it.
+        </p>
       </div>
+
+      {/* Action errors (dismissible) */}
+      {(saveError || completedError || ratingError) && (
+        <div className="space-y-2">
+          {saveError && <ErrorBanner message={saveError} />}
+          {completedError && <ErrorBanner message={completedError} />}
+          {ratingError && <ErrorBanner message={ratingError} />}
+        </div>
+      )}
     </div>
   );
 }
+
 
 // ---------------------------------------------------------------------------
 // Props
@@ -770,7 +630,6 @@ interface TrailDetailClientProps {
 export default function TrailDetailClient({
   trail,
   similarTrails,
-  trailDbId,
   supabaseConfigured,
 }: TrailDetailClientProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -932,7 +791,7 @@ export default function TrailDetailClient({
         </p>
 
         {/* ---- Map ---- */}
-        <Section id="map" title="Route map" icon="🗺️">
+        <Section id="map" title="Route map" icon={<Map className="w-5 h-5" aria-hidden="true" />}>
           <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 shadow-sm">
             <TrailMap
               trails={mapTrails}
@@ -950,13 +809,13 @@ export default function TrailDetailClient({
 
         {/* ---- Elevation profile ---- */}
         {elevationData.length >= 2 && (
-          <Section id="elevation" title="Elevation profile" icon="📈">
+          <Section id="elevation" title="Elevation profile" icon={<TrendingUp className="w-5 h-5" aria-hidden="true" />}>
             <div className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-4">
               <div className="flex flex-wrap gap-4 mb-3 text-xs font-medium text-gray-600 dark:text-gray-400">
-                <span>🏁 Start: {startAlt.toLocaleString()} m</span>
-                <span>🏔️ Max: {maxAlt.toLocaleString()} m</span>
-                <span>⬇️ Min: {minAlt.toLocaleString()} m</span>
-                <span>🎯 End: {endAlt.toLocaleString()} m</span>
+                <span className="inline-flex items-center gap-1"><Flag className="w-4 h-4" aria-hidden="true" />Start: {startAlt.toLocaleString()} m</span>
+                <span className="inline-flex items-center gap-1"><Mountain className="w-4 h-4" aria-hidden="true" />Max: {maxAlt.toLocaleString()} m</span>
+                <span className="inline-flex items-center gap-1"><ArrowDown className="w-4 h-4" aria-hidden="true" />Min: {minAlt.toLocaleString()} m</span>
+                <span className="inline-flex items-center gap-1"><Target className="w-4 h-4" aria-hidden="true" />End: {endAlt.toLocaleString()} m</span>
               </div>
               <ResponsiveContainer width="100%" height={220}>
                 <AreaChart
@@ -1034,7 +893,7 @@ export default function TrailDetailClient({
         )}
 
         {/* ---- Weather ---- */}
-        <Section id="weather" title="Weather forecast" icon="🌤️">
+        <Section id="weather" title="Weather forecast" icon={<CloudSun className="w-5 h-5" aria-hidden="true" />}>
           <WeatherWidget lat={lat} lng={lng} trailName={trail.name} />
         </Section>
 
@@ -1152,8 +1011,9 @@ export default function TrailDetailClient({
               </div>
               {/* Altitude sickness advice */}
               <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 p-3">
-                <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wide mb-1">
-                  🩺 Altitude sickness (AMS)
+                <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wide mb-1 flex items-center gap-1">
+                  <Stethoscope className="w-3.5 h-3.5" aria-hidden="true" />
+                  Altitude sickness (AMS)
                 </p>
                 <p className="text-sm text-blue-800 dark:text-blue-200">
                   Ascend gradually — no more than 300–500 m of sleeping-altitude gain per day
@@ -1167,7 +1027,7 @@ export default function TrailDetailClient({
         </div>
 
         {/* ---- Packing checklist ---- */}
-        <Section id="packing" title="Packing checklist" icon="🎒">
+        <Section id="packing" title="Packing checklist" icon={<Backpack className="w-5 h-5" aria-hidden="true" />}>
           <div className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
             <PackingChecklist trailSlug={trail.slug} />
           </div>
@@ -1175,7 +1035,7 @@ export default function TrailDetailClient({
 
         {/* ---- Safety notes ---- */}
         {trail.safetyNotes.length > 0 && (
-          <Section id="safety" title="Safety notes" icon="⚠️">
+          <Section id="safety" title="Safety notes" icon={<TriangleAlert className="w-5 h-5" aria-hidden="true" />}>
             <div className="space-y-3">
               {trail.safetyNotes.map((note, i) => (
                 <div
@@ -1183,7 +1043,7 @@ export default function TrailDetailClient({
                   className="flex gap-3 p-3 rounded-lg bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800"
                 >
                   <span className="text-orange-500 flex-shrink-0 mt-0.5" aria-hidden="true">
-                    ⚠️
+                    <TriangleAlert className="w-4 h-4" />
                   </span>
                   <p className="text-sm text-orange-800 dark:text-orange-200">{note}</p>
                 </div>
@@ -1193,7 +1053,7 @@ export default function TrailDetailClient({
         )}
 
         {/* ---- GPX download ---- */}
-        <Section id="gpx" title="GPX download" icon="gpx">
+        <Section id="gpx" title="GPX download" icon={<Download className="w-5 h-5" aria-hidden="true" />}>
           <div className="flex flex-wrap items-center gap-4">
             <button
               onClick={() => downloadGPX(trail)}
@@ -1211,14 +1071,14 @@ export default function TrailDetailClient({
 
         {/* ---- User features ---- */}
         {supabaseConfigured && (
-          <Section id="user-features" title="Your trail" icon="👤">
-            <UserTrailFeatures trail={trail} trailDbId={trailDbId} />
+          <Section id="user-features" title="Your trail" icon={<User className="w-5 h-5" aria-hidden="true" />}>
+            <UserTrailFeatures trail={trail} />
           </Section>
         )}
 
         {/* ---- Similar trails ---- */}
         {similarTrails.length > 0 && (
-          <Section id="similar" title="Similar trails" icon="🏕️">
+          <Section id="similar" title="Similar trails" icon={<TentTree className="w-5 h-5" aria-hidden="true" />}>
             <div className="grid md:grid-cols-3 gap-4">
               {similarTrails.map((t) => (
                 <TrailCard key={t.slug} trail={t} variant="full" />
