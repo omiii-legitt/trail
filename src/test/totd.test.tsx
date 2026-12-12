@@ -1,21 +1,20 @@
 /**
- * Phase 3 - Trail of the Day: random per visitor, stable for the session.
+ * PHASE 3 / PHASE 6 - Trail of the Day component behaviour.
  *
- * Covers:
- * - The pick is random among approved trails only (imageApproved === true).
- * - The pick is stable within a session (sessionStorage 'totd-slug' is reused).
- * - The pick changes when the session storage is cleared (new session).
- * - The stored slug is only honored while it exists in the approved pool.
- * - The card renders nothing before mount (no hydration mismatch), then
- *   fades in, shows heroFact over the description teaser, and notifies the
- *   parent of the picked slug.
+ * Pick-logic tests (random among approved trails, session stability) live in
+ * src/test/totd.test.ts. This file covers the component:
+ * - Server render shows no card (no hydration mismatch), then it fades in.
+ * - The pick persists across remounts while sessionStorage keeps it, and
+ *   re-picks when the session storage is cleared.
+ * - The card shows the hero fact over the description teaser.
+ * - No approved photos means no card at all.
  * - CinematicHero starts the crossfade on the totdSlug photo's index.
  */
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import TrailOfTheDay, { resolveTotdSlug } from '@/components/hero/TrailOfTheDay';
+import TrailOfTheDay from '@/components/hero/TrailOfTheDay';
 import CinematicHero from '@/components/hero/CinematicHero';
 import type { TrailOfTheDayPhoto } from '@/components/hero/TrailOfTheDay';
 import type { CinematicHeroPhoto } from '@/components/hero/CinematicHero';
@@ -23,19 +22,6 @@ import type { CinematicHeroPhoto } from '@/components/hero/CinematicHero';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-class MemorySessionStorage {
-  private map = new Map<string, string>();
-  getItem(key: string): string | null {
-    return this.map.has(key) ? (this.map.get(key) as string) : null;
-  }
-  setItem(key: string, value: string): void {
-    this.map.set(key, value);
-  }
-  removeItem(key: string): void {
-    this.map.delete(key);
-  }
-}
 
 function makePhotos(): TrailOfTheDayPhoto[] {
   return [
@@ -60,91 +46,6 @@ function clearTotdStorage() {
 }
 
 // ---------------------------------------------------------------------------
-// resolveTotdSlug - random among approved, session-stable
-// ---------------------------------------------------------------------------
-
-describe('resolveTotdSlug - random pick among approved trails', () => {
-  it('picks an approved trail for every rng value', () => {
-    const storage = new MemorySessionStorage();
-    for (const r of [0, 0.15, 0.34, 0.5, 0.67, 0.83, 0.999999]) {
-      const slug = resolveTotdSlug(makePhotos(), storage, () => r);
-      expect(APPROVED_SLUGS).toContain(slug);
-    }
-  });
-
-  it('never picks a trail without imageApproved === true', () => {
-    for (let i = 0; i < 200; i++) {
-      const slug = resolveTotdSlug(makePhotos(), new MemorySessionStorage(), Math.random);
-      expect(slug).not.toBe('u1');
-      expect(slug).not.toBe('u2');
-    }
-  });
-
-  it('reaches every approved trail across rng values (randomness spans the pool)', () => {
-    const seen = new Set<string>();
-    for (const r of [0, 0.34, 0.67, 0.99]) {
-      // Fresh session storage each time: a cleared session re-picks.
-      const slug = resolveTotdSlug(makePhotos(), new MemorySessionStorage(), () => r);
-      seen.add(slug as string);
-    }
-    expect(Array.from(seen).sort()).toEqual(APPROVED_SLUGS);
-  });
-
-  it('returns null when no trail has an approved photo', () => {
-    const storage = new MemorySessionStorage();
-    const photos: TrailOfTheDayPhoto[] = [
-      { image_url: '/trail-photos/u1.webp', imageApproved: false, name: 'U1', slug: 'u1' },
-      { image_url: '/trail-photos/u2.webp', name: 'U2', slug: 'u2' },
-    ];
-    expect(resolveTotdSlug(photos, storage, Math.random)).toBeNull();
-    expect(storage.getItem('totd-slug')).toBeNull();
-  });
-});
-
-describe('resolveTotdSlug - session stability', () => {
-  it('stores the pick and returns the same slug on the second call in the same session', () => {
-    const storage = new MemorySessionStorage();
-    const first = resolveTotdSlug(makePhotos(), storage, () => 0.9);
-    // A different rng must NOT change the outcome: the stored slug wins.
-    const second = resolveTotdSlug(makePhotos(), storage, () => 0.1);
-    expect(second).toBe(first);
-    expect(APPROVED_SLUGS).toContain(second);
-    expect(storage.getItem('totd-slug')).toBe(first);
-  });
-
-  it('changes the pick when the session storage is cleared (new session)', () => {
-    const storage = new MemorySessionStorage();
-    const first = resolveTotdSlug(makePhotos(), storage, () => 0.9);
-    storage.removeItem('totd-slug');
-    const second = resolveTotdSlug(makePhotos(), storage, () => 0.0);
-    expect(second).not.toBe(first);
-    expect(APPROVED_SLUGS).toContain(second);
-    expect(storage.getItem('totd-slug')).toBe(second);
-  });
-
-  it('falls back to a fresh approved pick when the stored slug is no longer in the approved pool', () => {
-    const storage = new MemorySessionStorage();
-    storage.setItem('totd-slug', 'u1');
-    const slug = resolveTotdSlug(makePhotos(), storage, () => 0.5);
-    expect(APPROVED_SLUGS).toContain(slug);
-    expect(storage.getItem('totd-slug')).toBe(slug);
-  });
-
-  it('works when sessionStorage is unavailable (throws)', () => {
-    const throwingStorage = {
-      getItem: () => {
-        throw new Error('unavailable');
-      },
-      setItem: () => {
-        throw new Error('unavailable');
-      },
-    };
-    const slug = resolveTotdSlug(makePhotos(), throwingStorage, () => 0.34);
-    expect(APPROVED_SLUGS).toContain(slug);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // TrailOfTheDay component - client-only render, fade-in, heroFact
 // ---------------------------------------------------------------------------
 
@@ -154,6 +55,7 @@ describe('TrailOfTheDay component', () => {
   });
   afterEach(() => {
     clearTotdStorage();
+    vi.restoreAllMocks();
   });
 
   it('renders nothing on the server / before mount (no hydration mismatch)', () => {
@@ -191,6 +93,45 @@ describe('TrailOfTheDay component', () => {
     expect(sessionStorage.getItem('totd-slug')).toBe(reported);
   });
 
+  it('shows the same trail on a second mount while sessionStorage still holds the slug', async () => {
+    // rng 0.9 over an approved pool of 3 -> index 2 -> 'Trail C'.
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const first = render(<TrailOfTheDay photos={makePhotos()} />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Trail C').length).toBeGreaterThan(0);
+    });
+    expect(sessionStorage.getItem('totd-slug')).toBe('c');
+    first.unmount();
+
+    // A different rng must not change the session-stable pick.
+    vi.spyOn(Math, 'random').mockRestore();
+    vi.spyOn(Math, 'random').mockReturnValue(0.0);
+    render(<TrailOfTheDay photos={makePhotos()} />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Trail C').length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText('Trail A')).toBeNull();
+    expect(sessionStorage.getItem('totd-slug')).toBe('c');
+  });
+
+  it('re-picks (a different trail) when sessionStorage is cleared between mounts', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
+    const first = render(<TrailOfTheDay photos={makePhotos()} />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Trail C').length).toBeGreaterThan(0);
+    });
+    first.unmount();
+
+    sessionStorage.removeItem('totd-slug');
+    vi.spyOn(Math, 'random').mockRestore();
+    vi.spyOn(Math, 'random').mockReturnValue(0.0);
+    render(<TrailOfTheDay photos={makePhotos()} />);
+    await waitFor(() => {
+      expect(screen.getAllByText('Trail A').length).toBeGreaterThan(0);
+    });
+    expect(sessionStorage.getItem('totd-slug')).toBe('a');
+  });
+
   it('prefers the trail heroFact over the description teaser', async () => {
     const photos = makePhotos().map((p) =>
       p.slug === 'a'
@@ -210,7 +151,7 @@ describe('TrailOfTheDay component', () => {
       { image_url: '/trail-photos/a.webp', imageApproved: true, name: 'Trail A', slug: 'a', description: longDescription },
     ];
     render(<TrailOfTheDay photos={photos} />);
-    expect(await screen.findByText(`${'D'.repeat(100)}…`)).toBeTruthy();
+    expect(await screen.findByText(`${'D'.repeat(100)}\u2026`)).toBeTruthy();
     expect(screen.queryByText(longDescription)).toBeNull();
   });
 

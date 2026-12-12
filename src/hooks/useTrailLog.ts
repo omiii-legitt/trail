@@ -228,7 +228,7 @@ export function useTrailLog(trailSlug: string): UseTrailLogReturn {
     setCompletedError(null);
     // A date passed while already completed updates the recorded date only.
     const next = date && completed ? true : !completed;
-    const nextDate = next ? (date ?? completedOn ?? todayIso()) : '';
+    const nextDate = next ? (date ?? (completedOn || todayIso())) : '';
 
     setCompleted(next); // optimistic
     setCompletedOn(nextDate);
