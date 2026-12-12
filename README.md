@@ -8,15 +8,12 @@ A full-stack hiking trail explorer for India and Nepal — interactive map, trip
 
 ## Screenshots
 
-> Images pending — to be added by the owner.
+![Home page](docs/screenshots/home.png)
+![Explore map](docs/screenshots/explore.png)
+![Trail page](docs/screenshots/trail.png)
+![Saved trails](docs/screenshots/saved.png)
 
-| | |
-|---|---|
-| ![Home](docs/screenshots/home.png) | ![Explore](docs/screenshots/explore.png) |
-| ![Trail detail](docs/screenshots/trail.png) | ![Planner](docs/screenshots/planner.png) |
-
----
-
+<img src="docs/screenshots/mobile.jpg" alt="Mobile view" width="300">
 ## Features
 
 ### Discovery
