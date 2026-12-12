@@ -1,0 +1,25 @@
+{
+  "id": "FEAT-002",
+  "type": "chore",
+  "description": "Phase 1 low-risk cleanup: reach zero lint warnings and remove the unused next-pwa production dependency that is the sole source of all production npm audit vulnerabilities. The only lint warnings today are two unused-args warnings in src/test/setup.ts line 28 (_callback, _options in the IntersectionObserver mock); the suspected unused lucide imports in src/app/trails/[slug]/client.tsx produce no warnings today - only remove imports there if lint flags them.",
+  "status": "completed",
+  "steps": [
+    "Extend eslint.config.mjs so the @typescript-eslint/no-unused-vars rule sets argsIgnorePattern: '^_' (and varsIgnorePattern: '^_' if consistent with the file's existing style), which legitimizes the repo's existing underscore-arg convention and clears the two src/test/setup.ts warnings; alternatively add a targeted inline eslint-disable comment in src/test/setup.ts if the config change risks other rule interactions - pick the config change first.",
+    "Run npm uninstall next-pwa to remove the unreferenced dependency (git grep confirms next-pwa appears only in package.json; next.config.ts has no PWA config) and regenerate package.json + package-lock.json.",
+    "Re-run npm run lint and, if any unused-import warnings now surface anywhere (including lucide-react icons in src/app/trails/[slug]/client.tsx), remove exactly those unused imports; otherwise leave that file untouched.",
+    "Record the post-cleanup `npm audit --omit=dev` output (expect the serialize-javascript / rollup-plugin-terser chain from next-pwa to disappear; keep the remaining counts for the final report)."
+  ],
+  "acceptance_criteria": [
+    "npm run lint reports 0 errors and 0 warnings.",
+    "package.json no longer lists next-pwa and no source/config file references it.",
+    "src/test/setup.ts still mocks IntersectionObserver and all existing tests pass unchanged."
+  ],
+  "verification": [
+    "npm run lint - exits clean with no warning lines.",
+    "npx vitest run - 23 files / 272 tests pass.",
+    "npm run type-check - exits clean.",
+    "npm audit --omit=dev - record the new vulnerability counts in findings for FEAT-007's report."
+  ],
+  "blocked_reason": null,
+  "findings": "Changes: (1) eslint.config.mjs gained a scoped rules block for src/**/*.{ts,tsx} setting @typescript-eslint/no-unused-vars to warn with argsIgnorePattern/varsIgnorePattern/caughtErrorsIgnorePattern all '^_' - this legitimizes the repo's underscore-arg convention and clears the two prior warnings in src/test/setup.ts:28 (_callback, _options in the IntersectionObserver mock); src/test/setup.ts itself was left untouched and still mocks IntersectionObserver. (2) npm uninstall next-pwa removed 257 packages and regenerated package.json + package-lock.json; git grep for next-pwa across tracked files now returns no matches and node_modules/next-pwa no longer exists. No unused lucide-react imports surfaced in src/app/trails/[slug]/client.tsx after the cleanup, so that file was not modified. Verification results (all run post-change): npm run lint -> exit 0, 0 errors, 0 warnings (no warning lines); npm run type-check -> exit 0 clean; npx vitest run -> 23 test files passed, 272 tests passed, 0 failed (baseline maintained); npm audit --omit=dev -> found 0 vulnerabilities (was 10: 7 moderate, 3 high, all via the next-pwa -> serialize-javascript / rollup-plugin-terser chain). npm emits a harmless EBADENGINE warning locally (repo requires node 22.x, local node is v24.21.0) - environment only, CI runs node 22. For FEAT-007's final report: production vulnerability counts to cite are now 0 moderate / 0 high / 0 total; the audit-table rows for the two setup.ts lint warnings and the next-pwa dependency chain should be marked Fixed with this commit hash."
+}

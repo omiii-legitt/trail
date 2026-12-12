@@ -1,0 +1,7 @@
+{
+  "task_id": "task-portfolio-polish",
+  "task_description": "Workstream A: explicit authenticated grants and idempotent RLS policies in supabase migration files plus a supabase/README.md run-order doc. Workstream B: portfolio polish for the Next.js Trail Explorer app - audit, lint/dep cleanup, SEO/OG metadata with generated og:image, an /about data-honesty page with footer link and Wikimedia credits, a /api/health route with a GitHub Actions keepalive, a recruiter-facing README rewrite, then verify/push/deploy/report.",
+  "status": "completed",
+  "feature_order": ["FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007"],
+  "blocked_reason": null
+}
