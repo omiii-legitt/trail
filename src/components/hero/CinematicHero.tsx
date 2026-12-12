@@ -4,6 +4,7 @@ import React, { useEffect, useReducer, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Shuffle, Pause, Play } from 'lucide-react';
+import FilterBar from './FilterBar';
 
 export interface CinematicHeroPhoto {
   image_url: string;
@@ -212,7 +213,7 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
           </p>
 
           {/* Buttons */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 mb-8">
             {/* Primary */}
             <Link
               href="/explore"
@@ -242,6 +243,9 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
               Mystery trail
             </button>
           </div>
+
+          {/* Filter bar */}
+          <FilterBar />
         </div>
       </div>
 
