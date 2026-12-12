@@ -9,8 +9,12 @@
  */
 
 import { trails as localTrails } from '../../data/trails';
+import heroFactsJson from '../../data/hero-facts.json';
 import { createClient } from '@/lib/supabase/server';
 import type { Trail } from '@/types/trail';
+
+/** Local slug → hero fact fallback (data/hero-facts.json, PHASE 4). */
+const heroFacts = heroFactsJson as Record<string, string>;
 
 interface TrailImageRow {
   slug: string;
@@ -21,6 +25,13 @@ interface TrailImageRow {
   image_source_url: string | null;
   image_approved: boolean | null;
   hero_fact: string | null;
+}
+
+/** Fill heroFact from the local JSON fallback when Supabase has none. */
+function withLocalHeroFacts(trails: Trail[]): Trail[] {
+  return trails.map((trail) =>
+    trail.heroFact ? trail : { ...trail, heroFact: heroFacts[trail.slug] },
+  );
 }
 
 export async function getTrailsWithImages(): Promise<Trail[]> {
@@ -36,14 +47,14 @@ export async function getTrailsWithImages(): Promise<Trail[]> {
 
     if (result.error) {
       console.error('[trails-data] Supabase error:', result.error);
-      return localTrails;
+      return withLocalHeroFacts(localTrails);
     }
 
     const rows = result.data ?? [];
     console.log('[trails-data] Supabase rows fetched:', rows.length);
 
     if (rows.length === 0) {
-      return localTrails;
+      return withLocalHeroFacts(localTrails);
     }
 
     // Build a lookup map from slug → image row
@@ -55,20 +66,20 @@ export async function getTrailsWithImages(): Promise<Trail[]> {
     // Merge image fields into local trails (all 109 entries)
     return localTrails.map((trail) => {
       const img = imageMap.get(trail.slug);
-      if (!img) return trail;
+      const heroFact = img?.hero_fact ?? trail.heroFact ?? heroFacts[trail.slug];
       return {
         ...trail,
-        imageUrl: img.image_url ?? trail.imageUrl,
-        imageThumbUrl: img.image_thumb_url ?? trail.imageThumbUrl,
-        imageCredit: img.image_credit ?? trail.imageCredit,
-        imageLicense: img.image_license ?? trail.imageLicense,
-        imageSourceUrl: img.image_source_url ?? trail.imageSourceUrl,
-        imageApproved: img.image_approved ?? false,
-        heroFact: img.hero_fact ?? trail.heroFact,
+        imageUrl: img?.image_url ?? trail.imageUrl,
+        imageThumbUrl: img?.image_thumb_url ?? trail.imageThumbUrl,
+        imageCredit: img?.image_credit ?? trail.imageCredit,
+        imageLicense: img?.image_license ?? trail.imageLicense,
+        imageSourceUrl: img?.image_source_url ?? trail.imageSourceUrl,
+        imageApproved: img ? img.image_approved ?? false : trail.imageApproved,
+        heroFact,
       };
     });
   } catch (err) {
     console.error('[trails-data] Unexpected error:', err);
-    return localTrails;
+    return withLocalHeroFacts(localTrails);
   }
 }

@@ -12,7 +12,7 @@ import {
   MapPin, Map, Share2, Download,
   Bookmark, BookmarkCheck, CheckCircle, Circle, User,
   Route, BarChart2, Cloud, CalendarDays, FileText, Backpack,
-  RefreshCw, Wallet,
+  RefreshCw, Wallet, Sparkles,
 } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { TrailMap } from '@/components/map';
@@ -860,9 +860,17 @@ export default function TrailDetailClient({
             </div>
 
             {/* Trail name */}
-            <h1 className="text-3xl md:text-4xl font-extrabold text-white leading-tight mb-3">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-white leading-tight mb-2">
               {trail.name}
             </h1>
+
+            {/* Why it's famous (hero fact) — hidden entirely when absent */}
+            {trail.heroFact && (
+              <div className="flex items-center gap-1.5 text-sm text-white/80 mb-3">
+                <Sparkles className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                <span>Why it&apos;s famous: {trail.heroFact}</span>
+              </div>
+            )}
 
             {/* Action row */}
             <div className="flex flex-wrap gap-2">

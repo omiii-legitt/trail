@@ -2,8 +2,12 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { trails } from '../../../../data/trails';
+import heroFactsJson from '../../../../data/hero-facts.json';
 import TrailDetailClient from './client';
 import type { Trail } from '@/types/trail';
+
+/** Local slug → hero fact fallback (data/hero-facts.json, PHASE 4). */
+const heroFacts = heroFactsJson as Record<string, string>;
 
 // ---------------------------------------------------------------------------
 // Static generation
@@ -112,6 +116,7 @@ interface TrailDetailImageRow {
   image_license: string | null;
   image_source_url: string | null;
   image_approved: boolean | null;
+  hero_fact: string | null;
 }
 
 function isSupabaseConfigured(): boolean {
@@ -148,7 +153,7 @@ export default async function TrailDetailPage({ params }: Props) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any)
         .from('trails')
-        .select('id, image_url, image_thumb_url, image_credit, image_license, image_source_url, image_approved')
+        .select('id, image_url, image_thumb_url, image_credit, image_license, image_source_url, image_approved, hero_fact')
         .eq('slug', slug)
         .maybeSingle();
       const row = data as TrailDetailImageRow | null;
@@ -160,11 +165,19 @@ export default async function TrailDetailPage({ params }: Props) {
         trailWithImages.imageLicense = row.image_license ?? trail.imageLicense;
         trailWithImages.imageSourceUrl = row.image_source_url ?? trail.imageSourceUrl;
         trailWithImages.imageApproved = row.image_approved ?? false;
+        trailWithImages.heroFact = row.hero_fact ?? trailWithImages.heroFact;
       }
     } catch {
       // Non-fatal: user features will be hidden, rest of the page works fine.
     }
   }
+  // Local JSON fallback so the hero fact shows before the SQL runs in Supabase.
+  if (!trailWithImages.heroFact) {
+    trailWithImages.heroFact = heroFacts[slug];
+  }
+  const similarWithFacts = similarTrails.map(
+    (t) => ({ ...t, heroFact: heroFacts[t.slug] ?? t.heroFact }),
+  );
 
   return (
     <>
@@ -174,7 +187,7 @@ export default async function TrailDetailPage({ params }: Props) {
       />
       <TrailDetailClient
         trail={trailWithImages}
-        similarTrails={similarTrails}
+        similarTrails={similarWithFacts}
         trailDbId={trailDbId}
         supabaseConfigured={supabaseConfigured}
       />

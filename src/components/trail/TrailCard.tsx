@@ -181,6 +181,12 @@ export default function TrailCard({ trail, variant = 'full', selected = false, o
           {trail.region}, {trail.country}
         </p>
 
+        {trail.heroFact && (
+          <p className="text-xs text-[var(--muted)] mb-3 line-clamp-2">
+            {trail.heroFact}
+          </p>
+        )}
+
         <div className="flex items-center gap-4 text-sm text-[var(--muted)] mb-3">
           <span className="flex items-center gap-1.5">
             <Ruler className="w-4 h-4 text-forest-500" />
