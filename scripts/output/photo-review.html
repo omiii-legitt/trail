@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trail photo review — Trail Explorer</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #f4f6f3; color: #14261a; }
+  header { position: sticky; top: 0; z-index: 10; background: #0b1f14; color: #fff; padding: 0.75rem 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  header h1 { font-size: 1rem; margin: 0; font-weight: 600; }
+  header .src { font-size: 0.75rem; opacity: 0.7; }
+  header button { margin-left: auto; background: #E8D9B5; color: #0b1f14; border: 0; border-radius: 0.5rem; padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; }
+  main { padding: 1rem 1.25rem 4rem; }
+  .hint { font-size: 0.8rem; color: #4a5d50; margin: 0.5rem 0 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+  .card { margin: 0; background: #fff; border: 1px solid #d8e0d8; border-radius: 0.75rem; overflow: hidden; display: flex; flex-direction: column; }
+  .card.flagged { border: 2px solid #d32f2f; background: #fff5f5; }
+  .preview { width: 100%; max-width: 480px; aspect-ratio: 3 / 2; background: #e6ebe6; }
+  .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  figcaption { padding: 0.6rem 0.75rem 0.75rem; font-size: 0.8rem; }
+  .name { margin: 0 0 0.1rem; font-weight: 700; }
+  .slug { margin: 0 0 0.3rem; font-family: ui-monospace, monospace; font-size: 0.72rem; color: #5b6f62; }
+  .file { margin: 0.2rem 0; font-size: 0.72rem; word-break: break-all; color: #33503f; }
+  .meta { margin: 0.15rem 0; color: #4a5d50; }
+  .flagreason { margin: 0.3rem 0 0; color: #b71c1c; font-weight: 600; }
+  .approve { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; font-weight: 600; cursor: pointer; }
+  #sqlout { display: none; margin-top: 1rem; width: 100%; max-width: 60rem; height: 14rem; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trail photo review</h1>
+  <span class="src">source: supabase/images.sql · 78 candidate photos</span>
+  <button id="export" type="button">Export SQL</button>
+</header>
+<main>
+  <p class="hint">Every photo starts unchecked. Red cards match a reject keyword in the filename or sit on the SKIP list — review those especially. “Export SQL” builds the approve/reject UPDATE statements locally in your browser; nothing is sent anywhere.</p>
+  <div class="grid">
+
+      <figure class="card" data-slug="kedarkantha">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Kedarkantha_Peak.jpg/1920px-Kedarkantha_Peak.jpg" alt="Kedarkantha Peak" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kedarkantha Peak</p>
+          <p class="slug">kedarkantha</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Kedarkantha_Peak.jpg">Kedarkantha_Peak.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kedarkantha_Peak.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kedarkantha" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="hampta-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Hampta_Pass_Himachal_Pradesh_India.jpg/1920px-Hampta_Pass_Himachal_Pradesh_India.jpg" alt="Hampta Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Hampta Pass</p>
+          <p class="slug">hampta-pass</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Hampta_Pass_Himachal_Pradesh_India.jpg">Hampta_Pass_Himachal_Pradesh_India.jpg</p>
+          <p class="meta">License: CC BY 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Hampta_Pass_Himachal_Pradesh_India.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="hampta-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="valley-of-flowers">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Valley_of_flowers_national_park%2C_Uttarakhand%2C_India_03_%28edit%29.jpg/1920px-Valley_of_flowers_national_park%2C_Uttarakhand%2C_India_03_%28edit%29.jpg" alt="Valley of Flowers" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Valley of Flowers</p>
+          <p class="slug">valley-of-flowers</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Valley_of_flowers_national_park,_Uttarakhand,_India_03_(edit).jpg">Valley_of_flowers_national_park,_Uttarakhand,_India_03_(edit).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Valley_of_flowers_national_park,_Uttarakhand,_India_03_(edit).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Filename contains a reject keyword</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="valley-of-flowers" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="hemkund-sahib">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Laxman_temple_at_Hemkund_Sahib_at_an_altitude_14%2C200_ft_DSCN3775.jpg/1920px-Laxman_temple_at_Hemkund_Sahib_at_an_altitude_14%2C200_ft_DSCN3775.jpg" alt="Hemkund Sahib" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Hemkund Sahib</p>
+          <p class="slug">hemkund-sahib</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Laxman_temple_at_Hemkund_Sahib_at_an_altitude_14,200_ft_DSCN3775.jpg">Laxman_temple_at_Hemkund_Sahib_at_an_altitude_14,200_ft_DSCN3775.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Laxman_temple_at_Hemkund_Sahib_at_an_altitude_14,200_ft_DSCN3775.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="hemkund-sahib" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="roopkund">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Roopkund_-_The_Mystery_Lake.jpg/1920px-Roopkund_-_The_Mystery_Lake.jpg" alt="Roopkund Lake" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Roopkund Lake</p>
+          <p class="slug">roopkund</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Roopkund_-_The_Mystery_Lake.jpg">Roopkund_-_The_Mystery_Lake.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Roopkund_-_The_Mystery_Lake.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="roopkund" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="har-ki-dun">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Entering_Har_Ki_Dun.JPG/1920px-Entering_Har_Ki_Dun.JPG" alt="Har Ki Dun" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Har Ki Dun</p>
+          <p class="slug">har-ki-dun</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Entering_Har_Ki_Dun.JPG">Entering_Har_Ki_Dun.JPG</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Entering_Har_Ki_Dun.JPG" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="har-ki-dun" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kuari-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/View_of_Himalayan_Peaks_Chaukhamba%2C_Neelkanth%2C_Kamet%2C_Mana%2C_Gori_Parbat_and_Hathi_Parbat_from_Kuari_Pass.jpg/1920px-View_of_Himalayan_Peaks_Chaukhamba%2C_Neelkanth%2C_Kamet%2C_Mana%2C_Gori_Parbat_and_Hathi_Parbat_from_Kuari_Pass.jpg" alt="Kuari Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kuari Pass</p>
+          <p class="slug">kuari-pass</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="View_of_Himalayan_Peaks_Chaukhamba,_Neelkanth,_Kamet,_Mana,_Gori_Parbat_and_Hathi_Parbat_from_Kuari_Pass.jpg">View_of_Himalayan_Peaks_Chaukhamba,_Neelkanth,_Kamet,_Mana,_Gori_Parbat_and_Hathi_Parbat_from_Kuari_Pass.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:View_of_Himalayan_Peaks_Chaukhamba,_Neelkanth,_Kamet,_Mana,_Gori_Parbat_and_Hathi_Parbat_from_Kuari_Pass.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kuari-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="chopta-tungnath">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Tungnath%2C_highest_Shiva_temple_in_the_world.jpg/1920px-Tungnath%2C_highest_Shiva_temple_in_the_world.jpg" alt="Chopta–Tungnath–Chandrashila" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Chopta–Tungnath–Chandrashila</p>
+          <p class="slug">chopta-tungnath</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Tungnath,_highest_Shiva_temple_in_the_world.jpg">Tungnath,_highest_Shiva_temple_in_the_world.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Tungnath,_highest_Shiva_temple_in_the_world.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="chopta-tungnath" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="brahmatal">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Brahmatal_%28cropped%29.jpg/1920px-Brahmatal_%28cropped%29.jpg" alt="Brahmatal Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Brahmatal Trek</p>
+          <p class="slug">brahmatal</p>
+          <p class="meta">Uttarakhand</p>
+          <p class="file" title="Brahmatal_(cropped).jpg">Brahmatal_(cropped).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Brahmatal_(cropped).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="brahmatal" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="beas-kund">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Beas_kund_holy_place.jpg/1920px-Beas_kund_holy_place.jpg" alt="Beas Kund" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Beas Kund</p>
+          <p class="slug">beas-kund</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Beas_kund_holy_place.jpg">Beas_kund_holy_place.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Beas_kund_holy_place.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="beas-kund" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="triund">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Morning_in_Triund%2C_Himachal_Pradesh%2C_India.jpg/1920px-Morning_in_Triund%2C_Himachal_Pradesh%2C_India.jpg" alt="Triund" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Triund</p>
+          <p class="slug">triund</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Morning_in_Triund,_Himachal_Pradesh,_India.jpg">Morning_in_Triund,_Himachal_Pradesh,_India.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Morning_in_Triund,_Himachal_Pradesh,_India.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="triund" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kheerganga">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/3/34/Kheerganga_is_a_pious_hot_water_spring_Himachal_India.jpg" alt="Kheerganga" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kheerganga</p>
+          <p class="slug">kheerganga</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Kheerganga_is_a_pious_hot_water_spring_Himachal_India.jpg">Kheerganga_is_a_pious_hot_water_spring_Himachal_India.jpg</p>
+          <p class="meta">License: CC0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kheerganga_is_a_pious_hot_water_spring_Himachal_India.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kheerganga" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="bhrigu-lake">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Bhrigu_Lake_by_Ahmad_Faiz_Mustafa_%283%29.jpg/1920px-Bhrigu_Lake_by_Ahmad_Faiz_Mustafa_%283%29.jpg" alt="Bhrigu Lake" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Bhrigu Lake</p>
+          <p class="slug">bhrigu-lake</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Bhrigu_Lake_by_Ahmad_Faiz_Mustafa_(3).jpg">Bhrigu_Lake_by_Ahmad_Faiz_Mustafa_(3).jpg</p>
+          <p class="meta">License: CC BY 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Bhrigu_Lake_by_Ahmad_Faiz_Mustafa_(3).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="bhrigu-lake" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="pin-parvati">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Mantalai_Lake_%28Pin_Parvati-20000_ft.%29-1.jpg/1920px-Mantalai_Lake_%28Pin_Parvati-20000_ft.%29-1.jpg" alt="Pin Parvati Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Pin Parvati Pass</p>
+          <p class="slug">pin-parvati</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Mantalai_Lake_(Pin_Parvati-20000_ft.)-1.jpg">Mantalai_Lake_(Pin_Parvati-20000_ft.)-1.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Mantalai_Lake_(Pin_Parvati-20000_ft.)-1.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="pin-parvati" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="rupin-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Rupin_Pass.jpg/1920px-Rupin_Pass.jpg" alt="Rupin Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Rupin Pass</p>
+          <p class="slug">rupin-pass</p>
+          <p class="meta">Himachal Pradesh / Uttarakhand</p>
+          <p class="file" title="Rupin_Pass.jpg">Rupin_Pass.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Rupin_Pass.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="rupin-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="chandrakhani-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Chandrakhani_pass_1%2C_himachal_pradesh.jpg/1920px-Chandrakhani_pass_1%2C_himachal_pradesh.jpg" alt="Chandrakhani Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Chandrakhani Pass</p>
+          <p class="slug">chandrakhani-pass</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Chandrakhani_pass_1,_himachal_pradesh.jpg">Chandrakhani_pass_1,_himachal_pradesh.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Chandrakhani_pass_1,_himachal_pradesh.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="chandrakhani-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="sar-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Sar_pass%2C_himachal_pradesh.jpg/1920px-Sar_pass%2C_himachal_pradesh.jpg" alt="Sar Pass" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Sar Pass</p>
+          <p class="slug">sar-pass</p>
+          <p class="meta">Himachal Pradesh</p>
+          <p class="file" title="Sar_pass,_himachal_pradesh.jpg">Sar_pass,_himachal_pradesh.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Sar_pass,_himachal_pradesh.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="sar-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kashmir-great-lakes">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Nundkol_and_Gangabal_Lakes_of_Kashmir.jpg/1920px-Nundkol_and_Gangabal_Lakes_of_Kashmir.jpg" alt="Kashmir Great Lakes" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kashmir Great Lakes</p>
+          <p class="slug">kashmir-great-lakes</p>
+          <p class="meta">Jammu &amp; Kashmir</p>
+          <p class="file" title="Nundkol_and_Gangabal_Lakes_of_Kashmir.jpg">Nundkol_and_Gangabal_Lakes_of_Kashmir.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Nundkol_and_Gangabal_Lakes_of_Kashmir.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kashmir-great-lakes" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="tarsar-marsar">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/e/e5/Tarsar_Marsar_Trek.jpg" alt="Tarsar Marsar" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Tarsar Marsar</p>
+          <p class="slug">tarsar-marsar</p>
+          <p class="meta">Jammu &amp; Kashmir</p>
+          <p class="file" title="Tarsar_Marsar_Trek.jpg">Tarsar_Marsar_Trek.jpg</p>
+          <p class="meta">License: CC0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Tarsar_Marsar_Trek.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="tarsar-marsar" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="markha-valley">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Kongmaru_La_Pass%2C_Markha_Valley_trek%2C_Ladakh%2C_India_%282018%29.jpg/1920px-Kongmaru_La_Pass%2C_Markha_Valley_trek%2C_Ladakh%2C_India_%282018%29.jpg" alt="Markha Valley" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Markha Valley</p>
+          <p class="slug">markha-valley</p>
+          <p class="meta">Ladakh</p>
+          <p class="file" title="Kongmaru_La_Pass,_Markha_Valley_trek,_Ladakh,_India_(2018).jpg">Kongmaru_La_Pass,_Markha_Valley_trek,_Ladakh,_India_(2018).jpg</p>
+          <p class="meta">License: CC BY-SA 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kongmaru_La_Pass,_Markha_Valley_trek,_Ladakh,_India_(2018).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="markha-valley" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="stok-kangri">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/5/55/Stok_Kangri_.jpg" alt="Stok Kangri" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Stok Kangri</p>
+          <p class="slug">stok-kangri</p>
+          <p class="meta">Ladakh</p>
+          <p class="file" title="Stok_Kangri_.jpg">Stok_Kangri_.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Stok_Kangri_.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="stok-kangri" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="chadar">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Chadar-Zanskar.jpg/1920px-Chadar-Zanskar.jpg" alt="Chadar Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Chadar Trek</p>
+          <p class="slug">chadar</p>
+          <p class="meta">Ladakh</p>
+          <p class="file" title="Chadar-Zanskar.jpg">Chadar-Zanskar.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Chadar-Zanskar.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="chadar" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="sandakphu-phalut">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Sunkissed_Trail_of_Tumling.jpg/1920px-Sunkissed_Trail_of_Tumling.jpg" alt="Sandakphu–Phalut" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Sandakphu–Phalut</p>
+          <p class="slug">sandakphu-phalut</p>
+          <p class="meta">West Bengal</p>
+          <p class="file" title="Sunkissed_Trail_of_Tumling.jpg">Sunkissed_Trail_of_Tumling.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Sunkissed_Trail_of_Tumling.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="sandakphu-phalut" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="chembra-peak">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/En_Ooru_-_Chembra_Peak_View.jpg/1920px-En_Ooru_-_Chembra_Peak_View.jpg" alt="Chembra Peak" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Chembra Peak</p>
+          <p class="slug">chembra-peak</p>
+          <p class="meta">Kerala</p>
+          <p class="file" title="En_Ooru_-_Chembra_Peak_View.jpg">En_Ooru_-_Chembra_Peak_View.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:En_Ooru_-_Chembra_Peak_View.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="chembra-peak" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="kudremukh">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Kudremukha_Mushroom.jpg/1920px-Kudremukha_Mushroom.jpg" alt="Kudremukh Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kudremukh Trek</p>
+          <p class="slug">kudremukh</p>
+          <p class="meta">Karnataka</p>
+          <p class="file" title="Kudremukha_Mushroom.jpg">Kudremukha_Mushroom.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kudremukha_Mushroom.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="kudremukh" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="tadiandamol">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Tadiandamol_landscape_-_vrvkbgmtmk1024_%28408%29.jpg/1920px-Tadiandamol_landscape_-_vrvkbgmtmk1024_%28408%29.jpg" alt="Tadiandamol" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Tadiandamol</p>
+          <p class="slug">tadiandamol</p>
+          <p class="meta">Karnataka</p>
+          <p class="file" title="Tadiandamol_landscape_-_vrvkbgmtmk1024_(408).jpg">Tadiandamol_landscape_-_vrvkbgmtmk1024_(408).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Tadiandamol_landscape_-_vrvkbgmtmk1024_(408).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="tadiandamol" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kodachadri">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Kodachadri%2CKarnataka%2CIndia.jpg/1920px-Kodachadri%2CKarnataka%2CIndia.jpg" alt="Kodachadri" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kodachadri</p>
+          <p class="slug">kodachadri</p>
+          <p class="meta">Karnataka</p>
+          <p class="file" title="Kodachadri,Karnataka,India.jpg">Kodachadri,Karnataka,India.jpg</p>
+          <p class="meta">License: CC BY 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kodachadri,Karnataka,India.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kodachadri" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="harishchandragad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Harishchandragad_view_from_caves.jpg/1920px-Harishchandragad_view_from_caves.jpg" alt="Harishchandragad" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Harishchandragad</p>
+          <p class="slug">harishchandragad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Harishchandragad_view_from_caves.jpg">Harishchandragad_view_from_caves.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Harishchandragad_view_from_caves.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="harishchandragad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kalsubai">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Sunrise_from_Kalsubai_peak_1.jpg/1920px-Sunrise_from_Kalsubai_peak_1.jpg" alt="Kalsubai Peak" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kalsubai Peak</p>
+          <p class="slug">kalsubai</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Sunrise_from_Kalsubai_peak_1.jpg">Sunrise_from_Kalsubai_peak_1.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Sunrise_from_Kalsubai_peak_1.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kalsubai" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="rajmachi">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Rajmachi_fort_-_Pune_-Maharashtra_-DSC001.jpg/1920px-Rajmachi_fort_-_Pune_-Maharashtra_-DSC001.jpg" alt="Rajmachi Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Rajmachi Fort</p>
+          <p class="slug">rajmachi</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Rajmachi_fort_-_Pune_-Maharashtra_-DSC001.jpg">Rajmachi_fort_-_Pune_-Maharashtra_-DSC001.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Rajmachi_fort_-_Pune_-Maharashtra_-DSC001.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="rajmachi" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="dudhsagar-falls">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Dudhsagar_Falls%2C_Goa.jpg/1920px-Dudhsagar_Falls%2C_Goa.jpg" alt="Dudhsagar Falls Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Dudhsagar Falls Trek</p>
+          <p class="slug">dudhsagar-falls</p>
+          <p class="meta">Goa / Karnataka border</p>
+          <p class="file" title="Dudhsagar_Falls,_Goa.jpg">Dudhsagar_Falls,_Goa.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Dudhsagar_Falls,_Goa.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="dudhsagar-falls" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="meesapulimala">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/MEESAPULIMALA_IDUKKI.jpg/1920px-MEESAPULIMALA_IDUKKI.jpg" alt="Meesapulimala" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Meesapulimala</p>
+          <p class="slug">meesapulimala</p>
+          <p class="meta">Kerala</p>
+          <p class="file" title="MEESAPULIMALA_IDUKKI.jpg">MEESAPULIMALA_IDUKKI.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:MEESAPULIMALA_IDUKKI.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="meesapulimala" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="anamudi">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Nilgir_Pipit_anamudi_shola_kerala_IMG_2074.jpg/1920px-Nilgir_Pipit_anamudi_shola_kerala_IMG_2074.jpg" alt="Anamudi Peak Region" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Anamudi Peak Region</p>
+          <p class="slug">anamudi</p>
+          <p class="meta">Kerala</p>
+          <p class="file" title="Nilgir_Pipit_anamudi_shola_kerala_IMG_2074.jpg">Nilgir_Pipit_anamudi_shola_kerala_IMG_2074.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Nilgir_Pipit_anamudi_shola_kerala_IMG_2074.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="anamudi" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="everest-base-camp">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/Everest_base_camp_%28EBC%29.jpg/1920px-Everest_base_camp_%28EBC%29.jpg" alt="Everest Base Camp" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Everest Base Camp</p>
+          <p class="slug">everest-base-camp</p>
+          <p class="meta">Khumbu, Sagarmatha</p>
+          <p class="file" title="Everest_base_camp_(EBC).jpg">Everest_base_camp_(EBC).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Everest_base_camp_(EBC).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="everest-base-camp" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="gokyo-lakes">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Aerial_View_of_Peaks_of_Khumbu%2C_Ngozumpa_Glacier_and_Gokyo_Lakes_%28crop%29.jpg/1920px-Aerial_View_of_Peaks_of_Khumbu%2C_Ngozumpa_Glacier_and_Gokyo_Lakes_%28crop%29.jpg" alt="Gokyo Lakes" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Gokyo Lakes</p>
+          <p class="slug">gokyo-lakes</p>
+          <p class="meta">Khumbu</p>
+          <p class="file" title="Aerial_View_of_Peaks_of_Khumbu,_Ngozumpa_Glacier_and_Gokyo_Lakes_(crop).jpg">Aerial_View_of_Peaks_of_Khumbu,_Ngozumpa_Glacier_and_Gokyo_Lakes_(crop).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Aerial_View_of_Peaks_of_Khumbu,_Ngozumpa_Glacier_and_Gokyo_Lakes_(crop).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="gokyo-lakes" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="three-passes">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Renjola_Pass_Lake.jpg/1920px-Renjola_Pass_Lake.jpg" alt="Three Passes Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Three Passes Trek</p>
+          <p class="slug">three-passes</p>
+          <p class="meta">Khumbu</p>
+          <p class="file" title="Renjola_Pass_Lake.jpg">Renjola_Pass_Lake.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Renjola_Pass_Lake.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="three-passes" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="annapurna-base-camp">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Annapurna_Massif-IMG_5221-Pano.jpg/1920px-Annapurna_Massif-IMG_5221-Pano.jpg" alt="Annapurna Base Camp" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Annapurna Base Camp</p>
+          <p class="slug">annapurna-base-camp</p>
+          <p class="meta">Annapurna</p>
+          <p class="file" title="Annapurna_Massif-IMG_5221-Pano.jpg">Annapurna_Massif-IMG_5221-Pano.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Annapurna_Massif-IMG_5221-Pano.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="annapurna-base-camp" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="annapurna-circuit">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Bos_grunniens_at_Letdar_on_Annapurna_Circuit.jpg/1920px-Bos_grunniens_at_Letdar_on_Annapurna_Circuit.jpg" alt="Annapurna Circuit" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Annapurna Circuit</p>
+          <p class="slug">annapurna-circuit</p>
+          <p class="meta">Annapurna</p>
+          <p class="file" title="Bos_grunniens_at_Letdar_on_Annapurna_Circuit.jpg">Bos_grunniens_at_Letdar_on_Annapurna_Circuit.jpg</p>
+          <p class="meta">License: CC BY-SA 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Bos_grunniens_at_Letdar_on_Annapurna_Circuit.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="annapurna-circuit" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="poon-hill">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Ghorepani_poon_hill_trek.jpg/1920px-Ghorepani_poon_hill_trek.jpg" alt="Poon Hill / Ghorepani" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Poon Hill / Ghorepani</p>
+          <p class="slug">poon-hill</p>
+          <p class="meta">Annapurna</p>
+          <p class="file" title="Ghorepani_poon_hill_trek.jpg">Ghorepani_poon_hill_trek.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Ghorepani_poon_hill_trek.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="poon-hill" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="mardi-himal">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Annapurna_Range_as_Seen_during_Mardi_Himal_Trek.jpg/1920px-Annapurna_Range_as_Seen_during_Mardi_Himal_Trek.jpg" alt="Mardi Himal Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Mardi Himal Trek</p>
+          <p class="slug">mardi-himal</p>
+          <p class="meta">Annapurna</p>
+          <p class="file" title="Annapurna_Range_as_Seen_during_Mardi_Himal_Trek.jpg">Annapurna_Range_as_Seen_during_Mardi_Himal_Trek.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Annapurna_Range_as_Seen_during_Mardi_Himal_Trek.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="mardi-himal" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="langtang-valley">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Langtang_Range_from_Pangsanglaa.jpg/1920px-Langtang_Range_from_Pangsanglaa.jpg" alt="Langtang Valley" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Langtang Valley</p>
+          <p class="slug">langtang-valley</p>
+          <p class="meta">Langtang</p>
+          <p class="file" title="Langtang_Range_from_Pangsanglaa.jpg">Langtang_Range_from_Pangsanglaa.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Langtang_Range_from_Pangsanglaa.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="langtang-valley" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="gosaikunda">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Gosaikunda_lake-Langtang_National_Park.jpg/1920px-Gosaikunda_lake-Langtang_National_Park.jpg" alt="Gosaikunda Lakes" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Gosaikunda Lakes</p>
+          <p class="slug">gosaikunda</p>
+          <p class="meta">Langtang</p>
+          <p class="file" title="Gosaikunda_lake-Langtang_National_Park.jpg">Gosaikunda_lake-Langtang_National_Park.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Gosaikunda_lake-Langtang_National_Park.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="gosaikunda" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="manaslu-circuit">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/12_Days_Manaslu_circuit_trek.jpg/1920px-12_Days_Manaslu_circuit_trek.jpg" alt="Manaslu Circuit" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Manaslu Circuit</p>
+          <p class="slug">manaslu-circuit</p>
+          <p class="meta">Manaslu</p>
+          <p class="file" title="12_Days_Manaslu_circuit_trek.jpg">12_Days_Manaslu_circuit_trek.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:12_Days_Manaslu_circuit_trek.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="manaslu-circuit" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="tsum-valley">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Tsum_Valley.jpg/1920px-Tsum_Valley.jpg" alt="Tsum Valley" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Tsum Valley</p>
+          <p class="slug">tsum-valley</p>
+          <p class="meta">Manaslu / Gorkha</p>
+          <p class="file" title="Tsum_Valley.jpg">Tsum_Valley.jpg</p>
+          <p class="meta">License: CC BY 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Tsum_Valley.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="tsum-valley" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="upper-mustang">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Jharkot_Village-Upper_Mustang_Trek-1281.jpg/1920px-Jharkot_Village-Upper_Mustang_Trek-1281.jpg" alt="Upper Mustang" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Upper Mustang</p>
+          <p class="slug">upper-mustang</p>
+          <p class="meta">Mustang</p>
+          <p class="file" title="Jharkot_Village-Upper_Mustang_Trek-1281.jpg">Jharkot_Village-Upper_Mustang_Trek-1281.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Jharkot_Village-Upper_Mustang_Trek-1281.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="upper-mustang" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kanchenjunga-base-camp">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Kanchnjunga.jpg/1920px-Kanchnjunga.jpg" alt="Kanchenjunga Base Camp" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kanchenjunga Base Camp</p>
+          <p class="slug">kanchenjunga-base-camp</p>
+          <p class="meta">Taplejung</p>
+          <p class="file" title="Kanchnjunga.jpg">Kanchnjunga.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kanchnjunga.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kanchenjunga-base-camp" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="upper-dolpo">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Upper_Dolpo_2017_Oct.jpg/1920px-Upper_Dolpo_2017_Oct.jpg" alt="Upper Dolpo" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Upper Dolpo</p>
+          <p class="slug">upper-dolpo</p>
+          <p class="meta">Dolpo</p>
+          <p class="file" title="Upper_Dolpo_2017_Oct.jpg">Upper_Dolpo_2017_Oct.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Upper_Dolpo_2017_Oct.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="upper-dolpo" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="rara-lake">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Rara_Lake%2C_Mugu%2C_Nepal.jpg/1920px-Rara_Lake%2C_Mugu%2C_Nepal.jpg" alt="Rara Lake" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Rara Lake</p>
+          <p class="slug">rara-lake</p>
+          <p class="meta">Mugu</p>
+          <p class="file" title="Rara_Lake,_Mugu,_Nepal.jpg">Rara_Lake,_Mugu,_Nepal.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Rara_Lake,_Mugu,_Nepal.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="rara-lake" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="khopra-danda">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/1/1b/Khopra_Danda.png" alt="Khopra Danda" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Khopra Danda</p>
+          <p class="slug">khopra-danda</p>
+          <p class="meta">Annapurna</p>
+          <p class="file" title="Khopra_Danda.png">Khopra_Danda.png</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Khopra_Danda.png" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="khopra-danda" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="lohagad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Lohagad_Fort_Tomb_3.jpg/1920px-Lohagad_Fort_Tomb_3.jpg" alt="Lohagad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Lohagad Fort</p>
+          <p class="slug">lohagad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Lohagad_Fort_Tomb_3.jpg">Lohagad_Fort_Tomb_3.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Lohagad_Fort_Tomb_3.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="lohagad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="visapur">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/a/ad/Fortified_Wall_Visapur_Fort_Pune_Maharashtra.jpg" alt="Visapur Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Visapur Fort</p>
+          <p class="slug">visapur</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Fortified_Wall_Visapur_Fort_Pune_Maharashtra.jpg">Fortified_Wall_Visapur_Fort_Pune_Maharashtra.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Fortified_Wall_Visapur_Fort_Pune_Maharashtra.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="visapur" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="tikona">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/e/e2/Tikona_fort_ramparts.jpg" alt="Tikona Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Tikona Fort</p>
+          <p class="slug">tikona</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Tikona_fort_ramparts.jpg">Tikona_fort_ramparts.jpg</p>
+          <p class="meta">License: CC BY 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Tikona_fort_ramparts.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="tikona" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="tung-fort">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Fort_Tung_%28or_Kathingad%29_seen_from_base_%2852561096645%29.jpg/1920px-Fort_Tung_%28or_Kathingad%29_seen_from_base_%2852561096645%29.jpg" alt="Tung Fort (Kathingad)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Tung Fort (Kathingad)</p>
+          <p class="slug">tung-fort</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Fort_Tung_(or_Kathingad)_seen_from_base_(52561096645).jpg">Fort_Tung_(or_Kathingad)_seen_from_base_(52561096645).jpg</p>
+          <p class="meta">License: CC BY-SA 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Fort_Tung_(or_Kathingad)_seen_from_base_(52561096645).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="tung-fort" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="torna">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/A_view_of_fort_torna_in_monsoon.jpg/1920px-A_view_of_fort_torna_in_monsoon.jpg" alt="Torna Fort (Prachandagad)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Torna Fort (Prachandagad)</p>
+          <p class="slug">torna</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="A_view_of_fort_torna_in_monsoon.jpg">A_view_of_fort_torna_in_monsoon.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:A_view_of_fort_torna_in_monsoon.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="torna" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="rajgad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Bali_Khila_Rajgad_Maharashtra.jpg/1920px-Bali_Khila_Rajgad_Maharashtra.jpg" alt="Rajgad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Rajgad Fort</p>
+          <p class="slug">rajgad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Bali_Khila_Rajgad_Maharashtra.jpg">Bali_Khila_Rajgad_Maharashtra.jpg</p>
+          <p class="meta">License: CC BY 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Bali_Khila_Rajgad_Maharashtra.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="rajgad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="raigad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Raigad_Fort-Rigad.JPG/1920px-Raigad_Fort-Rigad.JPG" alt="Raigad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Raigad Fort</p>
+          <p class="slug">raigad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Raigad_Fort-Rigad.JPG">Raigad_Fort-Rigad.JPG</p>
+          <p class="meta">License: CC BY-SA 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Raigad_Fort-Rigad.JPG" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="raigad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="sinhagad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Sinhagad_Fort_%2864325%29.jpg/1920px-Sinhagad_Fort_%2864325%29.jpg" alt="Sinhagad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Sinhagad Fort</p>
+          <p class="slug">sinhagad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Sinhagad_Fort_(64325).jpg">Sinhagad_Fort_(64325).jpg</p>
+          <p class="meta">License: CC0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Sinhagad_Fort_(64325).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="sinhagad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="pratapgad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Pratapgad_Fort%2CMaharashtra%2CIndia.JPG/1920px-Pratapgad_Fort%2CMaharashtra%2CIndia.JPG" alt="Pratapgad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Pratapgad Fort</p>
+          <p class="slug">pratapgad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Pratapgad_Fort,Maharashtra,India.JPG">Pratapgad_Fort,Maharashtra,India.JPG</p>
+          <p class="meta">License: CC BY-SA 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Pratapgad_Fort,Maharashtra,India.JPG" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="pratapgad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="purandar">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c0/Purandar_fort_107.JPG/1920px-Purandar_fort_107.JPG" alt="Purandar Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Purandar Fort</p>
+          <p class="slug">purandar</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Purandar_fort_107.JPG">Purandar_fort_107.JPG</p>
+          <p class="meta">License: CC BY-SA 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Purandar_fort_107.JPG" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="purandar" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="korigad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Korigad_Fort_20180923_141321.jpg/1920px-Korigad_Fort_20180923_141321.jpg" alt="Korigad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Korigad Fort</p>
+          <p class="slug">korigad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Korigad_Fort_20180923_141321.jpg">Korigad_Fort_20180923_141321.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Korigad_Fort_20180923_141321.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="korigad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kothaligad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Kothaligad_Fort.jpg/1920px-Kothaligad_Fort.jpg" alt="Kothaligad (Peth Fort)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kothaligad (Peth Fort)</p>
+          <p class="slug">kothaligad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Kothaligad_Fort.jpg">Kothaligad_Fort.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Kothaligad_Fort.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kothaligad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="peb-vikatgad">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/0/02/Peb_Fort_%28Wikatgadh%29_-_panoramio.jpg" alt="Peb (Vikatgad) Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Peb (Vikatgad) Fort</p>
+          <p class="slug">peb-vikatgad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Peb_Fort_(Wikatgadh)_-_panoramio.jpg">Peb_Fort_(Wikatgadh)_-_panoramio.jpg</p>
+          <p class="meta">License: CC BY-SA 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Peb_Fort_(Wikatgadh)_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="peb-vikatgad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="andharban">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Andharban_Jungle_Pune.jpg/1920px-Andharban_Jungle_Pune.jpg" alt="Andharban (Dark Forest) Trail" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Andharban (Dark Forest) Trail</p>
+          <p class="slug">andharban</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Andharban_Jungle_Pune.jpg">Andharban_Jungle_Pune.jpg</p>
+          <p class="meta">License: CC0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Andharban_Jungle_Pune.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="andharban" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="devkund-waterfall">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Maharashtra%2C_Devkund.jpg/1920px-Maharashtra%2C_Devkund.jpg" alt="Devkund Waterfall Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Devkund Waterfall Trek</p>
+          <p class="slug">devkund-waterfall</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Maharashtra,_Devkund.jpg">Maharashtra,_Devkund.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Maharashtra,_Devkund.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="devkund-waterfall" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="harihar-fort">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Harihar_-_View_from_Harihar_%2811253965356%29.jpg/1920px-Harihar_-_View_from_Harihar_%2811253965356%29.jpg" alt="Harihar Fort (Harshagad)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Harihar Fort (Harshagad)</p>
+          <p class="slug">harihar-fort</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Harihar_-_View_from_Harihar_(11253965356).jpg">Harihar_-_View_from_Harihar_(11253965356).jpg</p>
+          <p class="meta">License: CC BY-SA 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Harihar_-_View_from_Harihar_(11253965356).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="harihar-fort" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="ratangad">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Ratangad_fort_from_ratanwadi.jpg/1920px-Ratangad_fort_from_ratanwadi.jpg" alt="Ratangad Fort" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Ratangad Fort</p>
+          <p class="slug">ratangad</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Ratangad_fort_from_ratanwadi.jpg">Ratangad_fort_from_ratanwadi.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Ratangad_fort_from_ratanwadi.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="ratangad" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="salher-salota">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/c/cd/Salher_fort_-_Parshuram_temple_at_the_summit-_as_seen_from_Fort_Salota.jpg" alt="Salher and Salota Forts" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Salher and Salota Forts</p>
+          <p class="slug">salher-salota</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Salher_fort_-_Parshuram_temple_at_the_summit-_as_seen_from_Fort_Salota.jpg">Salher_fort_-_Parshuram_temple_at_the_summit-_as_seen_from_Fort_Salota.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Salher_fort_-_Parshuram_temple_at_the_summit-_as_seen_from_Fort_Salota.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="salher-salota" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="naneghat-pass">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Naneghat_Maharashtra_India_geography.jpg/1920px-Naneghat_Maharashtra_India_geography.jpg" alt="Naneghat Pass Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Naneghat Pass Trek</p>
+          <p class="slug">naneghat-pass</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="Naneghat_Maharashtra_India_geography.jpg">Naneghat_Maharashtra_India_geography.jpg</p>
+          <p class="meta">License: CC BY 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Naneghat_Maharashtra_India_geography.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="naneghat-pass" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kalavantin-durg">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/KALAVANTIN_DURG_%28FORT%29.jpg/1920px-KALAVANTIN_DURG_%28FORT%29.jpg" alt="Kalavantin Durg" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kalavantin Durg</p>
+          <p class="slug">kalavantin-durg</p>
+          <p class="meta">Maharashtra</p>
+          <p class="file" title="KALAVANTIN_DURG_(FORT).jpg">KALAVANTIN_DURG_(FORT).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:KALAVANTIN_DURG_(FORT).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kalavantin-durg" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="living-root-bridges">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Double_decker_living_root_bridge_02.jpg/1920px-Double_decker_living_root_bridge_02.jpg" alt="Double Decker Living Root Bridge Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Double Decker Living Root Bridge Trek</p>
+          <p class="slug">living-root-bridges</p>
+          <p class="meta">Meghalaya</p>
+          <p class="file" title="Double_decker_living_root_bridge_02.jpg">Double_decker_living_root_bridge_02.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Double_decker_living_root_bridge_02.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="living-root-bridges" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="dzukou-valley">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_%28edit%29.jpg/1920px-Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_%28edit%29.jpg" alt="Dzukou Valley Trek" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Dzukou Valley Trek</p>
+          <p class="slug">dzukou-valley</p>
+          <p class="meta">Nagaland</p>
+          <p class="file" title="Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg">Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Breathtaking_beauty_of_Dzukou_Valley_in_Manipur-Nagaland_border_(edit).jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="dzukou-valley" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="mullayanagiri">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Mullayanagiri%2C_Chikmagalur_district_of_Karnataka.jpg/1920px-Mullayanagiri%2C_Chikmagalur_district_of_Karnataka.jpg" alt="Mullayanagiri" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Mullayanagiri</p>
+          <p class="slug">mullayanagiri</p>
+          <p class="meta">Karnataka</p>
+          <p class="file" title="Mullayanagiri,_Chikmagalur_district_of_Karnataka.jpg">Mullayanagiri,_Chikmagalur_district_of_Karnataka.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Mullayanagiri,_Chikmagalur_district_of_Karnataka.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="mullayanagiri" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="kumara-parvatha">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/KumaraParvata.jpg/1920px-KumaraParvata.jpg" alt="Kumara Parvatha (Pushpagiri)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kumara Parvatha (Pushpagiri)</p>
+          <p class="slug">kumara-parvatha</p>
+          <p class="meta">Karnataka</p>
+          <p class="file" title="KumaraParvata.jpg">KumaraParvata.jpg</p>
+          <p class="meta">License: Public domain</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:KumaraParvata.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="kumara-parvatha" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="agasthyakoodam">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Way_to_agasthyamala.jpg/1920px-Way_to_agasthyamala.jpg" alt="Agasthyakoodam (Agastya Mala)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Agasthyakoodam (Agastya Mala)</p>
+          <p class="slug">agasthyakoodam</p>
+          <p class="meta">Kerala</p>
+          <p class="file" title="Way_to_agasthyamala.jpg">Way_to_agasthyamala.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Way_to_agasthyamala.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="agasthyakoodam" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="kolukkumalai">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Board_description_of_the_tea_estate_-_panoramio.jpg/1920px-Board_description_of_the_tea_estate_-_panoramio.jpg" alt="Kolukkumalai Tea Estate Trail" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Kolukkumalai Tea Estate Trail</p>
+          <p class="slug">kolukkumalai</p>
+          <p class="meta">Tamil Nadu</p>
+          <p class="file" title="Board_description_of_the_tea_estate_-_panoramio.jpg">Board_description_of_the_tea_estate_-_panoramio.jpg</p>
+          <p class="meta">License: CC BY-SA 3.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Board_description_of_the_tea_estate_-_panoramio.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="kolukkumalai" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card flagged" data-slug="velliangiri-hills">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Angry_Birds.jpg/1920px-Angry_Birds.jpg" alt="Velliangiri Hills" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Velliangiri Hills</p>
+          <p class="slug">velliangiri-hills</p>
+          <p class="meta">Tamil Nadu</p>
+          <p class="file" title="Angry_Birds.jpg">Angry_Birds.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Angry_Birds.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          <p class="flagreason">Slug is on the SKIP list — must never get a photo</p>
+          <label class="approve">
+            <input type="checkbox" data-slug="velliangiri-hills" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="girnar">
+        <div class="preview">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Girnar_Jain_temple_-_Neminath_temple.jpg/1920px-Girnar_Jain_temple_-_Neminath_temple.jpg" alt="Girnar Neminath Trail" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Girnar Neminath Trail</p>
+          <p class="slug">girnar</p>
+          <p class="meta">Gujarat</p>
+          <p class="file" title="Girnar_Jain_temple_-_Neminath_temple.jpg">Girnar_Jain_temple_-_Neminath_temple.jpg</p>
+          <p class="meta">License: CC BY 2.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Girnar_Jain_temple_-_Neminath_temple.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="girnar" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+
+      <figure class="card" data-slug="guru-shikhar-mount-abu">
+        <div class="preview">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/5/5f/Guru_Shikhar_Mount_Abu.jpg" alt="Guru Shikhar (Mount Abu)" loading="lazy" />
+        </div>
+        <figcaption>
+          <p class="name">Guru Shikhar (Mount Abu)</p>
+          <p class="slug">guru-shikhar-mount-abu</p>
+          <p class="meta">Rajasthan</p>
+          <p class="file" title="Guru_Shikhar_Mount_Abu.jpg">Guru_Shikhar_Mount_Abu.jpg</p>
+          <p class="meta">License: CC BY-SA 4.0</p>
+          <p class="meta"><a href="https://commons.wikimedia.org/wiki/File:Guru_Shikhar_Mount_Abu.jpg" target="_blank" rel="noopener noreferrer">source page</a></p>
+          
+          <label class="approve">
+            <input type="checkbox" data-slug="guru-shikhar-mount-abu" />
+            Approve
+          </label>
+        </figcaption>
+      </figure>
+  </div>
+  <textarea id="sqlout" readonly aria-label="Generated SQL"></textarea>
+  <p><a id="download" href="#" style="display:none" download="approve-photos.sql">Download approve-photos.sql</a></p>
+</main>
+<script>
+  document.getElementById('export').addEventListener('click', function () {
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][data-slug]'));
+    var approved = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.dataset.slug; });
+    var rejected = boxes.filter(function (b) { return !b.checked; }).map(function (b) { return b.dataset.slug; });
+    function list(slugs) { return slugs.map(function (s) { return "'" + s.replace(/'/g, "''") + "'"; }).join(', '); }
+    var lines = ['-- Generated locally by scripts/output/photo-review.html',
+                 '-- Run supabase/migration-image-approved.sql first.'];
+    if (approved.length) lines.push('UPDATE public.trails SET image_approved = true WHERE slug IN (' + list(approved) + ');');
+    if (rejected.length) lines.push('UPDATE public.trails SET image_approved = false WHERE slug IN (' + list(rejected) + ');');
+    if (!approved.length && !rejected.length) lines.push('-- no candidate photos found');
+    var sql = lines.join('\n') + '\n';
+    var out = document.getElementById('sqlout');
+    out.value = sql;
+    out.style.display = 'block';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(sql).catch(function () { /* textarea fallback below */ });
+    }
+    var blob = new Blob([sql], { type: 'text/plain' });
+    var dl = document.getElementById('download');
+    dl.href = URL.createObjectURL(blob);
+    dl.style.display = 'inline';
+  });
+</script>
+</body>
+</html>

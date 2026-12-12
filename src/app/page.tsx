@@ -85,12 +85,12 @@ async function fetchHeroData(): Promise<HeroData> {
     // and any Supabase errors internally.
     const mergedTrails = await getTrailsWithImages();
 
-    // Hero photos: trails that have an image_url, prefer well-known slugs first.
+    // Hero photos: only approved photos, prefer well-known slugs first.
     const PREFERRED_HERO_SLUGS = [
       'kedarkantha', 'rajgad', 'kalsubai', 'annapurna-circuit',
       'valley-of-flowers', 'hampta-pass', 'roopkund', 'poon-hill',
     ];
-    const withPhotos = mergedTrails.filter((t) => t.imageUrl);
+    const withPhotos = mergedTrails.filter((t) => t.imageUrl && t.imageApproved === true);
     const preferred = withPhotos.filter((t) => PREFERRED_HERO_SLUGS.includes(t.slug));
     const rest = withPhotos.filter((t) => !PREFERRED_HERO_SLUGS.includes(t.slug));
     const heroPool = [...preferred, ...rest].slice(0, 5);
@@ -101,6 +101,7 @@ async function fetchHeroData(): Promise<HeroData> {
       image_url: t.imageUrl as string,
       image_thumb_url: t.imageThumbUrl ?? null,
       image_source_url: t.imageSourceUrl ?? null,
+      image_approved: t.imageApproved ?? false,
       name: t.name,
       slug: t.slug,
       state: t.region,
@@ -123,6 +124,7 @@ async function fetchHeroData(): Promise<HeroData> {
         slug: t.slug,
         name: t.name,
         image_url: t.imageUrl,
+        imageApproved: t.imageApproved,
         state: t.region,
         max_altitude: t.maxAltitudeM,
         days: t.durationDays,

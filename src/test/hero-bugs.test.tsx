@@ -20,6 +20,7 @@ import type { TrailOfTheDayPhoto } from '@/components/hero/TrailOfTheDay';
 function makePhoto(overrides: Partial<TrailOfTheDayPhoto> = {}): TrailOfTheDayPhoto {
   return {
     image_url: 'https://example.com/photo.jpg',
+    imageApproved: true,
     name: 'Kedarkantha Peak',
     slug: 'kedarkantha',
     state: 'Uttarakhand',

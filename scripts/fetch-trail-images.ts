@@ -46,16 +46,34 @@ function isFreeLicense(raw: string | undefined): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// File-name rejection list
+// File-name / category rejection list
 // ---------------------------------------------------------------------------
-const REJECT_FILENAME = [
-  'map', 'logo', 'flag', 'diagram', 'icon', '.svg',
-  'route', 'plan', 'sign', 'banner', 'coat_of_arms', 'emblem',
+// Keywords that suggest animals, birds, insects, plants, mushrooms, signboards,
+// maps, logos, diagrams, portraits, interiors or close-up objects. Matched
+// case-insensitively against the file title and its Commons categories.
+export const REJECT_KEYWORDS = [
+  'bird', 'yak', 'cow', 'buffalo', 'mushroom', 'fungus', 'board', 'signboard',
+  'sign', 'map', 'logo', 'flag', 'diagram', 'interior', 'statue', 'idol',
+  'portrait', 'insect', 'butterfly', 'flower', 'macro', 'close-up', 'closeup',
+  'plant', 'lizard', 'snake', 'animal',
+  // earlier heuristic rejects, kept for parity
+  'icon', '.svg', 'route', 'plan', 'banner', 'coat_of_arms', 'emblem',
 ];
-function isRejectFilename(title: string): boolean {
-  const t = title.toLowerCase();
-  return REJECT_FILENAME.some(r => t.includes(r));
+
+/** True when the file title or any category string contains a reject keyword. */
+export function shouldRejectImage(title: string, categories: string[]): boolean {
+  const text = `${title} ${categories.join(' ')}`.toLowerCase();
+  return REJECT_KEYWORDS.some((k) => text.includes(k));
 }
+
+/** Slugs that must never get a photo (bad/no usable Commons imagery). */
+export const SKIP_SLUGS = new Set([
+  'kudremukh', 'velliangiri-hills', 'kolukkumalai', 'anamudi',
+  'annapurna-circuit', 'khopra-danda',
+]);
+
+// Minimum acceptable original width, and required landscape orientation.
+const MIN_WIDTH = 1600;
 
 // ---------------------------------------------------------------------------
 // HTML stripping + entity decoding
@@ -254,21 +272,23 @@ async function searchQuery(
     const h = ii.height ?? 0;
     const em = ii.extmetadata ?? {};
 
-    // --- Reject checks ---
-    let reject: string | null = null;
-
-    if (mt !== 'BITMAP') { reject = `mediatype=${mt}`; }
-    else if (isRejectFilename(title)) { reject = `filename reject: ${title.substring(0, 60)}`; }
-    else if (w < 600) { reject = `too small: ${w}x${h}`; }
-    else {
-      const licRaw = emValue(em.LicenseShortName);
-      if (!isFreeLicense(licRaw)) { reject = `license: "${licRaw}"`; }
-    }
-
     const licRaw = emValue(em.LicenseShortName);
     const author = stripHtml(emValue(em.Artist));
     const descHtml = emValue(em.ImageDescription);
     const cats = emValue(em.Categories);
+    const catList = cats ? cats.split('|').map((c) => c.trim()).filter(Boolean) : [];
+
+    // --- Reject checks ---
+    let reject: string | null = null;
+
+    if (mt !== 'BITMAP') { reject = `mediatype=${mt}`; }
+    else if (shouldRejectImage(title, catList)) { reject = `keyword reject: ${title.substring(0, 60)}`; }
+    else if (!(w > h)) { reject = `portrait/square orientation: ${w}x${h}`; }
+    else if (w < MIN_WIDTH) { reject = `too small (<${MIN_WIDTH}px): ${w}x${h}`; }
+    else {
+      if (!isFreeLicense(licRaw)) { reject = `license: "${licRaw}"`; }
+    }
+
     const imgScore = reject ? 0 : score(title, stripHtml(descHtml), cats, keywords, w, h);
 
     if (verbose) {
@@ -348,6 +368,12 @@ function esc(s: string): string { return s.replace(/'/g, "''"); }
   let found = 0, skipped = 0;
 
   for (const trail of toProcess) {
+    if (SKIP_SLUGS.has(trail.slug)) {
+      results.push({ slug: trail.slug, name: trail.name, found: false, skipReason: 'slug on SKIP list — must never get a photo' });
+      skipped++;
+      if (!verbose) console.log(`SKIP  slug on SKIP list`);
+      continue;
+    }
     if (verbose) console.log(`\n=== ${trail.name} (${trail.slug}) ===`);
     else process.stdout.write(`  ${trail.slug.padEnd(35)} `);
 

@@ -14,6 +14,7 @@ export interface CinematicHeroPhoto {
   image_url: string;
   image_thumb_url?: string | null;
   image_source_url?: string | null;
+  image_approved?: boolean | null;
   name: string;
   slug: string;
   state?: string;
@@ -101,7 +102,9 @@ function RidgelineFallback() {
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export default function CinematicHero({ photos, trailCount, startIndex }: CinematicHeroProps) {
+export default function CinematicHero({ photos: rawPhotos, trailCount, startIndex }: CinematicHeroProps) {
+  // Only show photos that are explicitly approved
+  const photos = rawPhotos.filter((p) => p.image_approved === true);
   const hasEnoughPhotos = photos.length >= 2;
 
   // Determine initial index: startIndex (clamped) or 0
@@ -143,6 +146,7 @@ export default function CinematicHero({ photos, trailCount, startIndex }: Cinema
   // Build TrailOfTheDay-compatible photo list (photos have all fields already)
   const totdPhotos: TrailOfTheDayPhoto[] = photos.map((p) => ({
     image_url: p.image_url,
+    imageApproved: p.image_approved === true,
     name: p.name,
     slug: p.slug,
     state: p.state,

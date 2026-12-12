@@ -816,8 +816,9 @@ export default function TrailDetailClient({
       <div
         className={`relative h-72 md:h-96 w-full bg-gradient-to-br ${GRADIENT_BY_DIFFICULTY[trail.difficulty]} overflow-hidden`}
       >
-        {/* Photo from Wikimedia Commons, or inline SVG mountain illustration */}
-        {trail.imageUrl && !heroImgFailed ? (
+        {/* Photo from Wikimedia Commons, or inline SVG mountain illustration.
+            Shown only when image_approved = true on the trail record. */}
+        {trail.imageUrl && trail.imageApproved === true && !heroImgFailed ? (
           <Image
             src={trail.imageUrl}
             alt={`${trail.name} — ${trail.region}`}

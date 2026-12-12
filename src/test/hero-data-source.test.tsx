@@ -22,6 +22,7 @@ function makePhoto(slug: string): CinematicHeroPhoto {
   return {
     image_url: `https://upload.wikimedia.org/wikipedia/commons/thumb/test-${slug}.jpg/1600px.jpg`,
     image_thumb_url: `https://upload.wikimedia.org/wikipedia/commons/thumb/test-${slug}.jpg/640px.jpg`,
+    image_approved: true,
     name: slug,
     slug,
     state: 'Uttarakhand',

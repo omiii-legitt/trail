@@ -10,6 +10,7 @@ import Link from 'next/link';
 
 export interface PhotoStripTrail {
   image_url?: string;
+  imageApproved?: boolean;
   name: string;
   slug: string;
   state?: string;
@@ -161,7 +162,7 @@ function PhotoCard({ trail }: CardProps) {
           transition: 'filter 300ms ease',
         }}
       >
-        {trail.image_url && !imgFailed ? (
+        {trail.image_url && trail.imageApproved === true && !imgFailed ? (
           <Image
             src={trail.image_url}
             alt=""
@@ -276,7 +277,7 @@ function PhotoCard({ trail }: CardProps) {
 // Filtering logic (exported for testing)
 // ---------------------------------------------------------------------------
 
-/** Returns trails that have best_months including currentMonth and have image_url (or no filter on image). */
+/** Returns trails that have best_months including currentMonth and have image_url with imageApproved (or no filter on image). */
 export function filterPhotoStripTrails(
   trails: PhotoStripTrail[],
   currentMonth: number,
@@ -284,6 +285,7 @@ export function filterPhotoStripTrails(
   return trails.filter(
     (t) =>
       t.image_url &&
+      t.imageApproved === true &&
       Array.isArray(t.best_months) &&
       t.best_months.includes(currentMonth),
   );
@@ -297,13 +299,13 @@ export function filterPhotoStripTrailsWithFallback(
   const withPhoto = filterPhotoStripTrails(trails, currentMonth);
   if (withPhoto.length >= 3) return withPhoto;
 
-  // Fewer than 3: include trails with matching month even without photo
+  // Fewer than 3: include trails with matching month even without approved photo
   const withMonth = trails.filter(
     (t) =>
       Array.isArray(t.best_months) && t.best_months.includes(currentMonth),
   );
-  // Pad with the photo ones first, then no-photo ones
-  const extra = withMonth.filter((t) => !t.image_url);
+  // Pad with the approved-photo ones first, then no-photo / unapproved ones
+  const extra = withMonth.filter((t) => !(t.image_url && t.imageApproved === true));
   return [...withPhoto, ...extra];
 }
 

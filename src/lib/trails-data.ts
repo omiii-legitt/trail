@@ -19,6 +19,7 @@ interface TrailImageRow {
   image_credit: string | null;
   image_license: string | null;
   image_source_url: string | null;
+  image_approved: boolean | null;
 }
 
 export async function getTrailsWithImages(): Promise<Trail[]> {
@@ -27,7 +28,7 @@ export async function getTrailsWithImages(): Promise<Trail[]> {
 
     const result = await (supabase
       .from('trails')
-      .select('slug, image_url, image_thumb_url, image_credit, image_license, image_source_url') as unknown as Promise<{
+      .select('slug, image_url, image_thumb_url, image_credit, image_license, image_source_url, image_approved') as unknown as Promise<{
         data: TrailImageRow[] | null;
         error: { message: string; code?: string } | null;
       }>);
@@ -61,6 +62,7 @@ export async function getTrailsWithImages(): Promise<Trail[]> {
         imageCredit: img.image_credit ?? trail.imageCredit,
         imageLicense: img.image_license ?? trail.imageLicense,
         imageSourceUrl: img.image_source_url ?? trail.imageSourceUrl,
+        imageApproved: img.image_approved ?? false,
       };
     });
   } catch (err) {

@@ -44,7 +44,9 @@ interface TrailCardProps {
 export default function TrailCard({ trail, variant = 'full', selected = false, onClick }: TrailCardProps) {
   const topTags = trail.tags.slice(0, 3);
   // imageThumbUrl is now a local /trail-photos/<slug>-thumb.webp; fall back to imageUrl
-  const thumbSrc = trail.imageThumbUrl ?? trail.imageUrl;
+  // Only use photo if image is approved
+  const rawThumb = trail.imageThumbUrl ?? trail.imageUrl;
+  const thumbSrc = trail.imageApproved === true ? rawThumb : undefined;
   const [thumbFailed, setThumbFailed] = useState(false);
 
   if (variant === 'compact') {

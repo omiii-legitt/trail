@@ -10,6 +10,7 @@ import { X, ChevronRight } from 'lucide-react';
 
 export interface TrailOfTheDayPhoto {
   image_url: string;
+  imageApproved?: boolean;
   name: string;
   slug: string;
   state?: string;
@@ -120,7 +121,9 @@ function AltitudeDisplay({ altitude }: { altitude: number }) {
 
 const STORAGE_KEY = 'totd-dismissed';
 
-export default function TrailOfTheDay({ photos }: TrailOfTheDayProps) {
+export default function TrailOfTheDay({ photos: rawPhotos }: TrailOfTheDayProps) {
+  // Only show trails whose photo is approved
+  const photos = rawPhotos.filter((p) => p.imageApproved === true);
   const [trail] = useState<TrailOfTheDayPhoto | null>(() => {
     if (!photos.length) return null;
     const dateIndex = Math.floor(Date.now() / 86400000);

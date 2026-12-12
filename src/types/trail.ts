@@ -63,4 +63,5 @@ export interface Trail {
   imageCredit?: string;    // e.g. "Foo Bar"
   imageLicense?: string;   // e.g. "CC BY-SA 4.0"
   imageSourceUrl?: string; // Wikimedia Commons page URL
+  imageApproved?: boolean; // true only after manual review via approve-photos.sql
 }

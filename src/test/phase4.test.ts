@@ -16,11 +16,12 @@ import { buildFilterParams } from '@/components/hero/FilterBar';
 
 describe('photoStrip month filter', () => {
   const trails = [
-    { slug: 'a', name: 'Trail A', image_url: 'https://example.com/a.jpg', best_months: [1, 2, 3] },
-    { slug: 'b', name: 'Trail B', image_url: 'https://example.com/b.jpg', best_months: [6, 7, 8] },
-    { slug: 'c', name: 'Trail C', image_url: 'https://example.com/c.jpg', best_months: [10, 11, 12] },
-    { slug: 'd', name: 'Trail D', image_url: 'https://example.com/d.jpg', best_months: [1, 12] },
+    { slug: 'a', name: 'Trail A', image_url: 'https://example.com/a.jpg', imageApproved: true, best_months: [1, 2, 3] },
+    { slug: 'b', name: 'Trail B', image_url: 'https://example.com/b.jpg', imageApproved: true, best_months: [6, 7, 8] },
+    { slug: 'c', name: 'Trail C', image_url: 'https://example.com/c.jpg', imageApproved: true, best_months: [10, 11, 12] },
+    { slug: 'd', name: 'Trail D', image_url: 'https://example.com/d.jpg', imageApproved: true, best_months: [1, 12] },
     { slug: 'e', name: 'Trail E', /* no image_url */ best_months: [1, 2] },
+    { slug: 'f', name: 'Trail F', image_url: 'https://example.com/f.jpg', /* not approved */ best_months: [1, 4] },
   ];
 
   it('returns only trails with best_months including the given month', () => {
@@ -30,6 +31,8 @@ describe('photoStrip month filter', () => {
     expect(slugs).toContain('d');
     expect(slugs).not.toContain('b');
     expect(slugs).not.toContain('c');
+    // 'f' has an image_url but it is not approved, so it must be excluded
+    expect(slugs).not.toContain('f');
   });
 
   it('excludes trails without image_url', () => {

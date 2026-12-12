@@ -14,6 +14,13 @@ export function generateStaticParams(): { slug: string }[] {
 }
 
 // ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+// The hero photo depends on the trail's Supabase row (image_approved), so the
+// page renders per-request instead of being frozen at build time.
+export const dynamic = 'force-dynamic';
+
+// ---------------------------------------------------------------------------
 // Metadata
 // ---------------------------------------------------------------------------
 
@@ -97,6 +104,16 @@ function getSimilarTrails(trail: Trail): Trail[] {
 
 import { createClient as createServerClient } from '@/lib/supabase/server';
 
+interface TrailDetailImageRow {
+  id: string;
+  image_url: string | null;
+  image_thumb_url: string | null;
+  image_credit: string | null;
+  image_license: string | null;
+  image_source_url: string | null;
+  image_approved: boolean | null;
+}
+
 function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -119,20 +136,31 @@ export default async function TrailDetailPage({ params }: Props) {
   const similarTrails = getSimilarTrails(trail);
   const supabaseConfigured = isSupabaseConfigured();
 
-  // Look up the trail's UUID from the database so the client can query
-  // favorites / completed_hikes / reviews by trail_id.
-  // Falls back to null when Supabase is unconfigured or the trail isn't seeded.
+  // Fetch the trail's Supabase row: its UUID (for user features) plus the
+  // image fields, including image_approved — the hero only shows a photo when
+  // image_approved is true on the database record.
+  // Falls back to the local trail when Supabase is unconfigured or unseeded.
   let trailDbId: string | null = null;
+  const trailWithImages: Trail = { ...trail };
   if (supabaseConfigured) {
     try {
       const supabase = await createServerClient();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any)
         .from('trails')
-        .select('id')
+        .select('id, image_url, image_thumb_url, image_credit, image_license, image_source_url, image_approved')
         .eq('slug', slug)
         .maybeSingle();
-      trailDbId = (data as { id: string } | null)?.id ?? null;
+      const row = data as TrailDetailImageRow | null;
+      trailDbId = row?.id ?? null;
+      if (row) {
+        trailWithImages.imageUrl = row.image_url ?? trail.imageUrl;
+        trailWithImages.imageThumbUrl = row.image_thumb_url ?? trail.imageThumbUrl;
+        trailWithImages.imageCredit = row.image_credit ?? trail.imageCredit;
+        trailWithImages.imageLicense = row.image_license ?? trail.imageLicense;
+        trailWithImages.imageSourceUrl = row.image_source_url ?? trail.imageSourceUrl;
+        trailWithImages.imageApproved = row.image_approved ?? false;
+      }
     } catch {
       // Non-fatal: user features will be hidden, rest of the page works fine.
     }
@@ -145,7 +173,7 @@ export default async function TrailDetailPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(trail)) }}
       />
       <TrailDetailClient
-        trail={trail}
+        trail={trailWithImages}
         similarTrails={similarTrails}
         trailDbId={trailDbId}
         supabaseConfigured={supabaseConfigured}
