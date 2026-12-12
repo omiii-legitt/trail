@@ -100,6 +100,8 @@ async function fetchHeroData(): Promise<HeroData> {
       image_url: t.imageUrl as string,
       image_thumb_url: t.imageThumbUrl ?? null,
       image_source_url: t.imageSourceUrl ?? null,
+      image_credit: t.imageCredit ?? null,
+      image_license: t.imageLicense ?? null,
       image_approved: t.imageApproved ?? false,
       name: t.name,
       slug: t.slug,

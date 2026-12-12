@@ -42,7 +42,7 @@ export default function Footer() {
                 { href: '/explore', label: 'All Trails' },
                 { href: '/explore?country=India', label: 'India' },
                 { href: '/explore?country=Nepal', label: 'Nepal' },
-                { href: '/#about', label: 'About' },
+                { href: '/about', label: 'About' },
                 { href: '/settings', label: 'Settings' },
               ].map(({ href, label }) => (
                 <li key={href}>

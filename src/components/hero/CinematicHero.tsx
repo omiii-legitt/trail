@@ -14,6 +14,8 @@ export interface CinematicHeroPhoto {
   image_url: string;
   image_thumb_url?: string | null;
   image_source_url?: string | null;
+  image_credit?: string | null;
+  image_license?: string | null;
   image_approved?: boolean | null;
   name: string;
   slug: string;
@@ -367,9 +369,13 @@ export default function CinematicHero({ photos: rawPhotos, trailCount, startInde
           rel="noopener noreferrer"
           className="absolute bottom-6 right-4 z-30 text-xs transition-colors"
           style={{ color: 'rgba(255,255,255,0.45)' }}
-          aria-label={`Photo source for ${currentPhoto.name}`}
+          aria-label={`Photo credit: ${currentPhoto.image_credit ?? currentPhoto.name}`}
         >
-          Photo via Wikimedia Commons
+          Photo: {currentPhoto.image_credit ?? ''}
+          {currentPhoto.image_credit && currentPhoto.image_license
+            ? `, ${currentPhoto.image_license}`
+            : currentPhoto.image_license ?? ''}
+          {currentPhoto.image_credit || currentPhoto.image_license ? ', via Wikimedia Commons' : 'Photo via Wikimedia Commons'}
         </a>
       )}
 

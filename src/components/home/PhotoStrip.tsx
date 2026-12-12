@@ -165,11 +165,10 @@ function PhotoCard({ trail }: CardProps) {
         {trail.image_url && trail.imageApproved === true && !imgFailed ? (
           <Image
             src={trail.image_url}
-            alt=""
+            alt={trail.name}
             fill
             sizes="(max-width: 768px) 50vw, 25vw"
             className="object-cover"
-            aria-hidden="true"
             onError={() => setImgFailed(true)}
           />
         ) : (
