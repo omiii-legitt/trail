@@ -387,6 +387,19 @@ function PackingChecklist({ trailSlug }: { trailSlug: string }) {
 }
 
 // ---------------------------------------------------------------------------
+// Page tabs: keeps the page short. Panels stay mounted (only hidden) so the
+// trip planner and checklist keep their state when switching.
+// ---------------------------------------------------------------------------
+
+const TRAIL_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'prepare', label: 'Prepare' },
+] as const;
+
+type TrailTab = (typeof TRAIL_TABS)[number]['key'];
+
+// ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
 
@@ -407,6 +420,7 @@ export default function TrailDetailClient({
   supabaseConfigured,
 }: TrailDetailClientProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [tab, setTab] = useState<TrailTab>('overview');
   const [lat, lng] = [trail.startCoords[1], trail.startCoords[0]];
   const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
   const osmAndUrl = `https://osmand.net/go?lat=${lat}&lon=${lng}`;
@@ -553,11 +567,51 @@ export default function TrailDetailClient({
       {/* ------------------------------------------------------------------ */}
       {/* Main content */}
       {/* ------------------------------------------------------------------ */}
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-12">
+      <div className="max-w-5xl mx-auto px-4 py-6 space-y-8">
         {/* Description */}
         <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
           {trail.description}
         </p>
+
+        {/* ---- Tabs ---- */}
+        <div
+          role="tablist"
+          aria-label="Trail information"
+          className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-gray-100 dark:bg-gray-800"
+        >
+          {TRAIL_TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              id={`tab-${t.key}`}
+              aria-selected={tab === t.key}
+              aria-controls={`panel-${t.key}`}
+              onClick={() => setTab(t.key)}
+              className={`min-h-11 px-2 rounded-lg text-sm font-semibold transition-colors ${
+                tab === t.key
+                  ? 'bg-green-700 text-white shadow-sm'
+                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-overview"
+          aria-labelledby="tab-overview"
+          hidden={tab !== 'overview'}
+          className="space-y-10"
+        >
+        {/* ---- User features ---- */}
+        {supabaseConfigured && (
+          <Section id="user-features" title="Your trail" icon={<User className="w-5 h-5" aria-hidden="true" />}>
+            <UserTrailFeatures trail={trail} />
+          </Section>
+        )}
 
         {/* ---- Map ---- */}
         <Section id="map" title="Route map" icon={<Map className="w-5 h-5" aria-hidden="true" />}>
@@ -661,6 +715,44 @@ export default function TrailDetailClient({
           </Section>
         )}
 
+          {/* Best season */}
+          <Section id="best-season" title="Best season" icon={<CalendarDays className="w-5 h-5" />}>
+            <div className="grid grid-cols-6 gap-1.5">
+              {ALL_MONTHS.map((month, i) => {
+                const active = trail.bestMonths.includes(month);
+                return (
+                  <div
+                    key={month}
+                    title={month}
+                    aria-label={`${month}: ${active ? 'recommended' : 'not recommended'}`}
+                    className={`flex flex-col items-center gap-1 py-2 rounded-lg text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border border-green-300 dark:border-green-700'
+                        : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 border border-transparent'
+                    }`}
+                  >
+                    {MONTHS_SHORT[i]}
+                    {active && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" aria-hidden="true" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              Highlighted months are generally recommended.
+            </p>
+          </Section>
+
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-plan"
+          aria-labelledby="tab-plan"
+          hidden={tab !== 'plan'}
+          className="space-y-10"
+        >
         {/* ---- Weather ---- */}
         <Section id="weather" title="Weather forecast" icon={<CloudSun className="w-5 h-5" aria-hidden="true" />}>
           <WeatherWidget lat={lat} lng={lng} trailName={trail.name} />
@@ -724,37 +816,6 @@ export default function TrailDetailClient({
           <TripPlanner trail={trail} />
         </Section>
 
-        {/* ---- Two-column: Best season + Permits ---- */}
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Best season */}
-          <Section id="best-season" title="Best season" icon={<CalendarDays className="w-5 h-5" />}>
-            <div className="grid grid-cols-6 gap-1.5">
-              {ALL_MONTHS.map((month, i) => {
-                const active = trail.bestMonths.includes(month);
-                return (
-                  <div
-                    key={month}
-                    title={month}
-                    aria-label={`${month}: ${active ? 'recommended' : 'not recommended'}`}
-                    className={`flex flex-col items-center gap-1 py-2 rounded-lg text-xs font-medium transition-colors ${
-                      active
-                        ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border border-green-300 dark:border-green-700'
-                        : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 border border-transparent'
-                    }`}
-                  >
-                    {MONTHS_SHORT[i]}
-                    {active && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400" aria-hidden="true" />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-              Highlighted months are generally recommended.
-            </p>
-          </Section>
-
           {/* Permits & logistics */}
           <Section id="permits" title="Permits & logistics" icon={<FileText className="w-5 h-5" />}>
             <div className="space-y-3">
@@ -795,13 +856,13 @@ export default function TrailDetailClient({
           </Section>
         </div>
 
-        {/* ---- Packing checklist ---- */}
-        <Section id="packing" title="Packing checklist" icon={<Backpack className="w-5 h-5" aria-hidden="true" />}>
-          <div className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
-            <PackingChecklist trailSlug={trail.slug} />
-          </div>
-        </Section>
-
+        <div
+          role="tabpanel"
+          id="panel-prepare"
+          aria-labelledby="tab-prepare"
+          hidden={tab !== 'prepare'}
+          className="space-y-10"
+        >
         {/* ---- Safety notes ---- */}
         {trail.safetyNotes.length > 0 && (
           <Section id="safety" title="Safety notes" icon={<TriangleAlert className="w-5 h-5" aria-hidden="true" />}>
@@ -821,6 +882,13 @@ export default function TrailDetailClient({
           </Section>
         )}
 
+        {/* ---- Packing checklist ---- */}
+        <Section id="packing" title="Packing checklist" icon={<Backpack className="w-5 h-5" aria-hidden="true" />}>
+          <div className="rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-5">
+            <PackingChecklist trailSlug={trail.slug} />
+          </div>
+        </Section>
+
         {/* ---- GPX download ---- */}
         <Section id="gpx" title="GPX download" icon={<Download className="w-5 h-5" aria-hidden="true" />}>
           <div className="flex flex-wrap items-center gap-4">
@@ -838,19 +906,16 @@ export default function TrailDetailClient({
           </div>
         </Section>
 
-        {/* ---- User features ---- */}
-        {supabaseConfigured && (
-          <Section id="user-features" title="Your trail" icon={<User className="w-5 h-5" aria-hidden="true" />}>
-            <UserTrailFeatures trail={trail} />
-          </Section>
-        )}
+        </div>
 
         {/* ---- Similar trails ---- */}
         {similarTrails.length > 0 && (
           <Section id="similar" title="Similar trails" icon={<TentTree className="w-5 h-5" aria-hidden="true" />}>
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 md:grid md:grid-cols-3 md:overflow-visible">
               {similarTrails.map((t) => (
-                <TrailCard key={t.slug} trail={t} variant="full" />
+                <div key={t.slug} className="w-[75%] flex-shrink-0 snap-start md:w-auto">
+                  <TrailCard trail={t} variant="full" />
+                </div>
               ))}
             </div>
           </Section>

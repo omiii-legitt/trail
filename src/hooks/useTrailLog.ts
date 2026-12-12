@@ -23,6 +23,13 @@ export interface UseTrailLogReturn {
   retryLoad: () => void;
 }
 
+/** Tells other useTrailLog instances on the page that a bookmark changed. */
+const SAVED_EVENT = 'trail-saved-change';
+
+function announceSaved(slug: string, saved: boolean) {
+  window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: { slug, saved } }));
+}
+
 function todayIso(): string {
   return new Date().toISOString().split('T')[0];
 }
@@ -178,6 +185,15 @@ export function useTrailLog(trailSlug: string): UseTrailLogReturn {
     };
   }, [supabase, trailSlug, retryCount]);
 
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      const { detail } = e as CustomEvent<{ slug: string; saved: boolean }>;
+      if (detail.slug === trailSlug) setSaved(detail.saved);
+    };
+    window.addEventListener(SAVED_EVENT, onChange);
+    return () => window.removeEventListener(SAVED_EVENT, onChange);
+  }, [trailSlug]);
+
   const goToLogin = useCallback(() => {
     router.push(`/auth/login?redirectTo=${encodeURIComponent(`/trails/${trailSlug}`)}`);
   }, [router, trailSlug]);
@@ -204,6 +220,8 @@ export function useTrailLog(trailSlug: string): UseTrailLogReturn {
       if (error) {
         setSaved(!next); // rollback
         setSaveError(failure(error, 'Could not save this trail.'));
+      } else {
+        announceSaved(trailSlug, next);
       }
     } else {
       const { error } = await client
@@ -214,6 +232,8 @@ export function useTrailLog(trailSlug: string): UseTrailLogReturn {
       if (error) {
         setSaved(!next); // rollback
         setSaveError(failure(error, 'Could not remove this trail from saved.'));
+      } else {
+        announceSaved(trailSlug, next);
       }
     }
   }, [userId, saved, supabase, trailSlug, goToLogin]);
