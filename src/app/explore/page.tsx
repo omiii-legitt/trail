@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: 'Explore Trails – Trail Explorer',
   description:
     'Browse and filter hiking trails across India and Nepal. Find your perfect trek with difficulty, duration, and region filters.',
+  alternates: {
+    canonical: '/explore',
+  },
 };
 
 // ExploreClient calls useSearchParams() which requires a Suspense boundary.

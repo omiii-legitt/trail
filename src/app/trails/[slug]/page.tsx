@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: 'Trail not found – Trail Explorer' };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-explorer.vercel.app';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-aoqh.vercel.app';
   const pageUrl = `${siteUrl}/trails/${trail.slug}`;
 
   return {
@@ -49,11 +49,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: pageUrl,
       siteName: 'Trail Explorer',
       type: 'website',
+      images: ['/og.png'],
     },
     twitter: {
       card: 'summary_large_image',
       title: trail.name,
       description: `${trail.region}, ${trail.country} · ${trail.distanceKm} km · ${trail.durationDays} days`,
+      images: ['/og.png'],
     },
     alternates: { canonical: pageUrl },
   };
@@ -64,7 +66,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // ---------------------------------------------------------------------------
 
 function buildJsonLd(trail: Trail) {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-explorer.vercel.app';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-aoqh.vercel.app';
   return {
     '@context': 'https://schema.org',
     '@type': 'TouristAttraction',

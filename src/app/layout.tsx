@@ -8,8 +8,8 @@ import Navbar from '@/components/ui/Navbar';
 import Footer from '@/components/ui/Footer';
 import { trails } from '../../data/trails';
 
-const TRAIL_COUNT = trails.length; // computed at build time — currently 84
-// Round down to nearest 10 for the badge text e.g. 84 → "80+"
+const TRAIL_COUNT = trails.length; // computed at build time — currently 109
+// Round down to nearest 10 for the badge text e.g. 109 → "100+"
 const TRAIL_COUNT_BADGE = `${Math.floor(TRAIL_COUNT / 10) * 10}+`;
 
 const inter = Inter({
@@ -33,17 +33,22 @@ export const metadata: Metadata = {
   },
   description: `Explore ${TRAIL_COUNT_BADGE} real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.`,
   manifest: '/manifest.json',
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
     title: `Trail Explorer \u2013 Discover India & Nepal's Greatest Trails`,
     description: `Explore ${TRAIL_COUNT_BADGE} real hiking trails across India and Nepal. Free maps, elevation profiles, weather forecasts, and detailed route guides.`,
     url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://trail-aoqh.vercel.app',
     type: 'website',
     locale: 'en_IN',
+    images: ['/og.png'],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Trail Explorer',
     description: "Discover India & Nepal's greatest hiking trails.",
+    images: ['/og.png'],
   },
   other: {
     'theme-color': '#1a4731',
