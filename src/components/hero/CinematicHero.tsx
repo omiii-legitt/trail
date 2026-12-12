@@ -1,0 +1,284 @@
+'use client';
+
+import React, { useEffect, useReducer, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Shuffle, Pause, Play } from 'lucide-react';
+
+export interface CinematicHeroPhoto {
+  image_url: string;
+  image_source_url?: string | null;
+  name: string;
+  slug: string;
+}
+
+interface CinematicHeroProps {
+  photos: CinematicHeroPhoto[];
+  trailCount: number;
+}
+
+// ─── SVG Ridgeline fallback ──────────────────────────────────────────────────
+
+function RidgelineFallback() {
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden"
+      style={{ background: '#0b1f14' }}
+      aria-hidden="true"
+    >
+      <svg
+        className="ridgeline-svg absolute inset-0 w-full h-full"
+        viewBox="0 0 1440 900"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+        role="img"
+        aria-label="Mountain ridgeline illustration"
+      >
+        {/* Sky gradient */}
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0b1f14" />
+            <stop offset="60%" stopColor="#0f2d1c" />
+            <stop offset="100%" stopColor="#122819" />
+          </linearGradient>
+          <linearGradient id="ridge1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#143d22" />
+            <stop offset="100%" stopColor="#0d2b18" />
+          </linearGradient>
+          <linearGradient id="ridge2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#166534" />
+            <stop offset="100%" stopColor="#104d27" />
+          </linearGradient>
+          <linearGradient id="ridge3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#15803d" />
+            <stop offset="100%" stopColor="#0d4e24" />
+          </linearGradient>
+          <linearGradient id="ridge4" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#16a34a" />
+            <stop offset="100%" stopColor="#0b3d1f" />
+          </linearGradient>
+        </defs>
+        <rect width="1440" height="900" fill="url(#sky)" />
+        {/* Far ridge — deepest */}
+        <path
+          d="M0 520 L60 490 L130 460 L200 480 L280 440 L360 400 L440 420 L510 390 L580 370 L640 390 L710 360 L790 340 L870 360 L940 330 L1010 310 L1080 330 L1150 300 L1230 320 L1310 290 L1380 310 L1440 300 L1440 900 L0 900 Z"
+          fill="url(#ridge1)"
+          opacity="0.9"
+        />
+        {/* Mid ridge */}
+        <path
+          d="M0 600 L80 570 L160 550 L240 580 L320 540 L410 510 L480 530 L550 500 L630 520 L700 490 L780 470 L850 490 L930 460 L1010 480 L1090 450 L1160 470 L1250 440 L1330 460 L1440 440 L1440 900 L0 900 Z"
+          fill="url(#ridge2)"
+          opacity="0.9"
+        />
+        {/* Foreground ridge */}
+        <path
+          d="M0 680 L100 650 L200 670 L310 640 L400 660 L500 630 L600 650 L700 620 L800 640 L900 610 L1000 630 L1100 600 L1200 620 L1310 590 L1440 610 L1440 900 L0 900 Z"
+          fill="url(#ridge3)"
+          opacity="0.95"
+        />
+        {/* Closest ridge */}
+        <path
+          d="M0 780 L120 760 L250 770 L380 750 L500 760 L620 745 L740 755 L860 740 L980 752 L1100 738 L1220 748 L1340 735 L1440 742 L1440 900 L0 900 Z"
+          fill="url(#ridge4)"
+        />
+      </svg>
+    </div>
+  );
+}
+
+// ─── Main component ──────────────────────────────────────────────────────────
+
+export default function CinematicHero({ photos, trailCount }: CinematicHeroProps) {
+  const hasEnoughPhotos = photos.length >= 3;
+
+  const [activeIdx, dispatch] = useReducer(
+    (current: number) => (current + 1) % Math.max(photos.length, 1),
+    0,
+  );
+  const [paused, setPaused] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Detect reduced motion on client only (avoids hydration mismatch).
+  // We read mq.matches via a change listener only (not synchronously in the
+  // effect body) to satisfy the react-hooks/set-state-in-effect rule.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    // Sync initial value via a one-shot callback so setState is not called
+    // synchronously inside the effect body.
+    const sync = () => setPrefersReduced(mq.matches);
+    // Use queueMicrotask so the first setState fires asynchronously.
+    queueMicrotask(sync);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Crossfade timer
+  useEffect(() => {
+    if (!hasEnoughPhotos || prefersReduced || paused) return;
+    timerRef.current = setInterval(() => dispatch(), 9000);
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [hasEnoughPhotos, prefersReduced, paused]);
+
+  const currentPhoto = photos[activeIdx] ?? null;
+
+  return (
+    // Negative top margin pulls the section up behind the sticky navbar (h-16 = 4rem).
+    // The section itself still fills 100dvh so the visible area is a full viewport.
+    <section
+      className="relative w-full overflow-hidden"
+      style={{ minHeight: '100dvh', marginTop: '-4rem' }}
+      aria-label="Hero — walk somewhere unforgettable"
+    >
+      {/* Background */}
+      {hasEnoughPhotos ? (
+        <div className="absolute inset-0" aria-hidden="true">
+          {photos.map((photo, idx) => (
+            <div
+              key={photo.slug}
+              className="absolute inset-0"
+              style={{
+                opacity: idx === activeIdx ? 1 : 0,
+                transition: prefersReduced ? 'none' : 'opacity 1.4s ease-in-out',
+                zIndex: idx === activeIdx ? 1 : 0,
+              }}
+            >
+              <Image
+                src={photo.image_url}
+                alt=""
+                fill
+                sizes="100vw"
+                className={[
+                  'object-cover',
+                  !prefersReduced && idx === activeIdx ? 'hero-ken-burns' : '',
+                ].filter(Boolean).join(' ')}
+                priority={idx === 0}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                aria-hidden="true"
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <RidgelineFallback />
+      )}
+
+      {/* Overlay: dark from top ~25% and from bottom ~70%, plus forest-green tint */}
+      <div
+        className="absolute inset-0 z-10"
+        style={{
+          background:
+            'linear-gradient(to bottom, rgba(5,15,8,0.65) 0%, rgba(5,15,8,0.10) 25%, rgba(5,15,8,0.10) 30%, rgba(5,15,8,0.72) 70%, rgba(5,15,8,0.88) 100%)',
+        }}
+        aria-hidden="true"
+      />
+      {/* Faint forest-green colour tint */}
+      <div
+        className="absolute inset-0 z-10"
+        style={{ background: 'rgba(11,31,20,0.18)' }}
+        aria-hidden="true"
+      />
+
+      {/* Content */}
+      <div className="relative z-20 flex flex-col justify-end h-full" style={{ minHeight: '100dvh' }}>
+        <div className="max-w-7xl mx-auto w-full px-6 sm:px-10 lg:px-16 pb-16 md:pb-24">
+          {/* Headline */}
+          <h1
+            className="cinematic-headline font-bold text-white leading-none tracking-tight mb-4"
+            style={{
+              fontSize: 'clamp(2.5rem, 7vw, 6rem)',
+              maxWidth: '14ch',
+              lineHeight: 1.05,
+              textShadow: '0 2px 20px rgba(0,0,0,0.5)',
+            }}
+          >
+            Walk somewhere unforgettable.
+          </h1>
+
+          {/* Subline */}
+          <p
+            className="mb-8 leading-relaxed"
+            style={{
+              fontSize: 'clamp(1rem, 2vw, 1.25rem)',
+              color: 'rgba(255,255,255,0.80)',
+              maxWidth: '56ch',
+              textShadow: '0 1px 8px rgba(0,0,0,0.4)',
+            }}
+          >
+            {trailCount} trails across India and Nepal, from Sahyadri forts to Himalayan passes.
+          </p>
+
+          {/* Buttons */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Primary */}
+            <Link
+              href="/explore"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all"
+              style={{
+                background: '#E8D9B5',
+                color: '#0b1f14',
+                minHeight: '44px',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.3)',
+              }}
+            >
+              Explore trails
+            </Link>
+
+            {/* Secondary — hidden until Phase 3 */}
+            <button
+              className="hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-all"
+              style={{
+                color: 'rgba(255,255,255,0.85)',
+                border: '1.5px solid rgba(255,255,255,0.35)',
+                minHeight: '44px',
+                background: 'rgba(255,255,255,0.08)',
+              }}
+              aria-label="Mystery trail"
+            >
+              <Shuffle className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              Mystery trail
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Pause / play button (only when crossfade is active) */}
+      {hasEnoughPhotos && !prefersReduced && (
+        <button
+          onClick={() => setPaused(p => !p)}
+          aria-label={paused ? 'Play slideshow' : 'Pause slideshow'}
+          className="absolute bottom-6 right-20 z-30 flex items-center justify-center rounded-full transition-all"
+          style={{
+            width: '44px',
+            height: '44px',
+            background: 'rgba(0,0,0,0.35)',
+            border: '1px solid rgba(255,255,255,0.2)',
+            color: 'rgba(255,255,255,0.8)',
+          }}
+        >
+          {paused
+            ? <Play className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+            : <Pause className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+          }
+        </button>
+      )}
+
+      {/* Photo credit — bottom right */}
+      {currentPhoto?.image_source_url && (
+        <a
+          href={currentPhoto.image_source_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="absolute bottom-6 right-4 z-30 text-xs transition-colors"
+          style={{ color: 'rgba(255,255,255,0.45)' }}
+          aria-label={`Photo source for ${currentPhoto.name}`}
+        >
+          Photo via Wikimedia Commons
+        </a>
+      )}
+    </section>
+  );
+}

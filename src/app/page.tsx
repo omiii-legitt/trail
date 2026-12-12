@@ -4,9 +4,8 @@ import { Mountain, MapPin, Globe, Map } from 'lucide-react';
 import { trails } from '../../data/trails';
 import TrailCard from '@/components/trail/TrailCard';
 import BestMonthPicker from '@/components/ui/BestMonthPicker';
-import HeroBg from '@/components/hero/HeroBg';
-import type { HeroPhoto } from '@/components/hero/HeroBg';
-import SentenceBuilder from '@/components/hero/SentenceBuilder';
+import CinematicHero from '@/components/hero/CinematicHero';
+import type { CinematicHeroPhoto } from '@/components/hero/CinematicHero';
 import { createClient } from '@/lib/supabase/server';
 
 // ---------------------------------------------------------------------------
@@ -53,167 +52,61 @@ const REGIONS = [
   { label: 'West Bengal Hills', region: 'West Bengal' },
 ];
 
-// Preferred hero trail slugs (must have image_url in DB)
-const HERO_PREFERRED_SLUGS = [
-  'kedarkantha',
-  'rajgad',
-  'kalsubai',
-  'annapurna-circuit',
-  'valley-of-flowers',
-  'roopkund',
-];
-
 // ---------------------------------------------------------------------------
-// Hero section (server component that fetches images)
+// Hero section (server component that fetches images + trail count)
 // ---------------------------------------------------------------------------
 
-async function fetchHeroPhotos(): Promise<HeroPhoto[]> {
+async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCount: number }> {
+  // Default fallback count using local data
+  const localCount = trails.length;
+
   try {
     const supabase = await createClient();
-    // Use type cast since image columns may not be in the generated types yet
-    const { data, error } = await (supabase
-      .from('trails')
-      .select('slug, name, region, max_altitude_m, image_url, image_credit, image_license, image_source_url')
-      .not('image_url', 'is', null)
-      .in('slug', HERO_PREFERRED_SLUGS)
-      .limit(6) as unknown as Promise<{
-        data: Array<{
-          slug: string;
-          name: string;
-          region: string;
-          max_altitude_m: number | null;
-          image_url: string | null;
-          image_credit: string | null;
-          image_license: string | null;
-          image_source_url: string | null;
-        }> | null;
+
+    // Fetch total trail count and up to 5 trails with photos in parallel
+    const [countResult, photosResult] = await Promise.all([
+      (supabase.from('trails').select('id', { count: 'exact', head: true }) as unknown as Promise<{
+        count: number | null;
         error: { message: string } | null;
-      }>);
-
-    if (error || !data || data.length === 0) {
-      // Fall back to local trail data images
-      return getLocalHeroPhotos();
-    }
-
-    const photos: HeroPhoto[] = data
-      .filter((row) => row.image_url)
-      .map((row) => ({
-        imageUrl: row.image_url as string,
-        name: row.name,
-        region: row.region,
-        slug: row.slug,
-        maxAltitudeM: row.max_altitude_m ?? 0,
-        imageCredit: row.image_credit,
-        imageLicense: row.image_license,
-        imageSourceUrl: row.image_source_url,
-      }));
-
-    // If fewer than 3 from preferred list, fill with any other trail with images
-    if (photos.length < 3) {
-      const { data: extras } = await (supabase
+      }>),
+      (supabase
         .from('trails')
-        .select('slug, name, region, max_altitude_m, image_url, image_credit, image_license, image_source_url')
+        .select('slug, name, image_url, image_source_url')
         .not('image_url', 'is', null)
-        .not('slug', 'in', `(${HERO_PREFERRED_SLUGS.join(',')})`)
-        .limit(6 - photos.length) as unknown as Promise<{
+        .limit(5) as unknown as Promise<{
           data: Array<{
             slug: string;
             name: string;
-            region: string;
-            max_altitude_m: number | null;
             image_url: string | null;
-            image_credit: string | null;
-            image_license: string | null;
             image_source_url: string | null;
           }> | null;
           error: { message: string } | null;
-        }>);
+        }>),
+    ]);
 
-      if (extras) {
-        for (const row of extras) {
-          if (row.image_url) {
-            photos.push({
-              imageUrl: row.image_url,
-              name: row.name,
-              region: row.region,
-              slug: row.slug,
-              maxAltitudeM: row.max_altitude_m ?? 0,
-              imageCredit: row.image_credit,
-              imageLicense: row.image_license,
-              imageSourceUrl: row.image_source_url,
-            });
-          }
-        }
-      }
-    }
+    const trailCount = countResult.count ?? localCount;
 
-    return photos.length >= 3 ? photos : getLocalHeroPhotos();
+    const photos: CinematicHeroPhoto[] =
+      photosResult.data
+        ?.filter((row) => row.image_url)
+        .map((row) => ({
+          image_url: row.image_url as string,
+          image_source_url: row.image_source_url,
+          name: row.name,
+          slug: row.slug,
+        })) ?? [];
+
+    return { photos, trailCount };
   } catch {
-    return getLocalHeroPhotos();
+    return { photos: [], trailCount: localCount };
   }
-}
-
-function getLocalHeroPhotos(): HeroPhoto[] {
-  // Fallback: use imageUrl from local trail data
-  const preferredOrder = [...HERO_PREFERRED_SLUGS];
-  const photos: HeroPhoto[] = [];
-
-  for (const slug of preferredOrder) {
-    const t = trails.find((tr) => tr.slug === slug);
-    if (t?.imageUrl) {
-      photos.push({
-        imageUrl: t.imageUrl,
-        name: t.name,
-        region: t.region,
-        slug: t.slug,
-        maxAltitudeM: t.maxAltitudeM,
-        imageCredit: t.imageCredit,
-        imageLicense: t.imageLicense,
-        imageSourceUrl: t.imageSourceUrl,
-      });
-    }
-  }
-
-  // Also check remaining trails if still < 3
-  if (photos.length < 3) {
-    for (const t of trails) {
-      if (photos.length >= 6) break;
-      if (photos.some((p) => p.slug === t.slug)) continue;
-      if (t.imageUrl) {
-        photos.push({
-          imageUrl: t.imageUrl,
-          name: t.name,
-          region: t.region,
-          slug: t.slug,
-          maxAltitudeM: t.maxAltitudeM,
-          imageCredit: t.imageCredit,
-          imageLicense: t.imageLicense,
-          imageSourceUrl: t.imageSourceUrl,
-        });
-      }
-    }
-  }
-
-  return photos;
 }
 
 async function HeroSection() {
-  const photos = await fetchHeroPhotos();
+  const { photos, trailCount } = await fetchHeroData();
 
   return (
-    <section
-      className="relative flex flex-col justify-center overflow-hidden"
-      style={{ minHeight: 'calc(100dvh - 64px)' }}
-      aria-label="Hero — sentence builder"
-    >
-      {/* Background (photos or gradient) */}
-      <HeroBg photos={photos} />
-
-      {/* Content */}
-      <div className="relative z-20 max-w-5xl mx-auto w-full px-6 py-16 md:py-24">
-        <SentenceBuilder />
-      </div>
-    </section>
+    <CinematicHero photos={photos} trailCount={trailCount} />
   );
 }
 
@@ -325,7 +218,7 @@ function RegionQuickLinks() {
             className="inline-flex items-center gap-2 text-sm font-medium text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 transition-colors"
           >
             <Globe className="w-4 h-4" aria-hidden="true" />
-            Explore on the map →
+            Explore on the map &rarr;
           </Link>
         </div>
       </div>
@@ -380,10 +273,11 @@ export default async function HomePage() {
     <>
       <Suspense fallback={
         <div
-          className="relative flex flex-col justify-center overflow-hidden"
+          className="relative w-full overflow-hidden"
           style={{
-            minHeight: 'calc(100dvh - 64px)',
-            background: 'linear-gradient(135deg, #0d2419 0%, #1a4731 40%, #2d6a4f 70%, #1a3d2b 100%)',
+            minHeight: '100dvh',
+            marginTop: '-4rem',
+            background: 'linear-gradient(to bottom, #0b1f14 0%, #166534 60%, #0b1f14 100%)',
           }}
           aria-hidden="true"
         />

@@ -160,6 +160,28 @@
   }
 }
 
+/* ─────────────────────────────────────────────
+   Cinematic hero: headline font + ridgeline
+───────────────────────────────────────────── */
+.cinematic-headline {
+  font-family: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+}
+
+@keyframes ridgeline-drift {
+  0%   { transform: translateX(0); }
+  50%  { transform: translateX(-18px); }
+  100% { transform: translateX(0); }
+}
+.ridgeline-svg {
+  animation: ridgeline-drift 30s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ridgeline-svg {
+    animation: none !important;
+  }
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
