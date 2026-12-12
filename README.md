@@ -14,6 +14,7 @@ A full-stack hiking trail explorer for India and Nepal — interactive map, trip
 ![Saved trails](docs/screenshots/saved.png)
 
 <img src="docs/screenshots/mobile.jpg" alt="Mobile view" width="300">
+
 ## Features
 
 ### Discovery
@@ -87,7 +88,7 @@ graph LR
 
 **`public.saved_trails`** — user-saved trails, scoped to `auth.uid()`
 
-**`public.trail_logs`** — completion records with date, notes, and star rating, scoped to `auth.uid()`
+**`public.trail_logs`** — completion records with date and star rating, scoped to `auth.uid()`
 
 **`public.saved_itineraries`** — user-saved trip plans, scoped to `auth.uid()`
 
@@ -157,7 +158,7 @@ For the full SQL run order (schema, migrations, seed data) see **[supabase/READM
 
 ## Testing and CI
 
-At the time of writing: **23 test files, 272 tests**, all passing with `npx vitest run`.
+At the time of writing: **23 test files, 273 tests**, all passing with `npx vitest run`.
 
 The CI pipeline at `.github/workflows/ci.yml` runs on every push and pull request:
 
