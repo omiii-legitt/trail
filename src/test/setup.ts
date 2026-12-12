@@ -2,6 +2,33 @@ import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
 // ---------------------------------------------------------------------------
+// Mock window.matchMedia (not implemented in jsdom)
+// ---------------------------------------------------------------------------
+
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: vi.fn((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+});
+
+// ---------------------------------------------------------------------------
+// Mock IntersectionObserver (not implemented in jsdom)
+// ---------------------------------------------------------------------------
+
+global.IntersectionObserver = class MockIntersectionObserver {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  constructor(_callback: IntersectionObserverCallback, _options?: IntersectionObserverInit) {}
+} as unknown as typeof IntersectionObserver;
+
+// ---------------------------------------------------------------------------
 // Mock maplibre-gl
 // ---------------------------------------------------------------------------
 
