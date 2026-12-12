@@ -5,17 +5,27 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Shuffle, Pause, Play } from 'lucide-react';
 import FilterBar from './FilterBar';
+import TrailOfTheDay from './TrailOfTheDay';
+import MysteryTrail from './MysteryTrail';
+import type { TrailOfTheDayPhoto } from './TrailOfTheDay';
+import type { MysteryTrailItem } from './MysteryTrail';
 
 export interface CinematicHeroPhoto {
   image_url: string;
   image_source_url?: string | null;
   name: string;
   slug: string;
+  state?: string;
+  max_altitude?: number;
+  difficulty?: string;
+  description?: string;
 }
 
 interface CinematicHeroProps {
   photos: CinematicHeroPhoto[];
   trailCount: number;
+  /** Optional: index in the photos array to start the crossfade on. */
+  startIndex?: number;
 }
 
 // ─── SVG Ridgeline fallback ──────────────────────────────────────────────────
@@ -90,26 +100,28 @@ function RidgelineFallback() {
 
 // ─── Main component ──────────────────────────────────────────────────────────
 
-export default function CinematicHero({ photos, trailCount }: CinematicHeroProps) {
+export default function CinematicHero({ photos, trailCount, startIndex }: CinematicHeroProps) {
   const hasEnoughPhotos = photos.length >= 3;
+
+  // Determine initial index: startIndex (clamped) or 0
+  const initialIdx =
+    startIndex != null && startIndex >= 0 && startIndex < photos.length
+      ? startIndex
+      : 0;
 
   const [activeIdx, dispatch] = useReducer(
     (current: number) => (current + 1) % Math.max(photos.length, 1),
-    0,
+    initialIdx,
   );
   const [paused, setPaused] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
+  const [mysteryOpen, setMysteryOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Detect reduced motion on client only (avoids hydration mismatch).
-  // We read mq.matches via a change listener only (not synchronously in the
-  // effect body) to satisfy the react-hooks/set-state-in-effect rule.
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // Sync initial value via a one-shot callback so setState is not called
-    // synchronously inside the effect body.
     const sync = () => setPrefersReduced(mq.matches);
-    // Use queueMicrotask so the first setState fires asynchronously.
     queueMicrotask(sync);
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
@@ -126,9 +138,30 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
 
   const currentPhoto = photos[activeIdx] ?? null;
 
+  // Build TrailOfTheDay-compatible photo list (photos have all fields already)
+  const totdPhotos: TrailOfTheDayPhoto[] = photos.map((p) => ({
+    image_url: p.image_url,
+    name: p.name,
+    slug: p.slug,
+    state: p.state,
+    max_altitude: p.max_altitude,
+    difficulty: p.difficulty,
+    description: p.description,
+  }));
+
+  // Build MysteryTrail-compatible list from the same photos
+  const mysteryTrails: MysteryTrailItem[] = photos.map((p) => ({
+    image_url: p.image_url,
+    name: p.name,
+    slug: p.slug,
+    state: p.state,
+    max_altitude: p.max_altitude,
+    difficulty: p.difficulty,
+    description: p.description,
+  }));
+
   return (
     // Negative top margin pulls the section up behind the sticky navbar (h-16 = 4rem).
-    // The section itself still fills 100dvh so the visible area is a full viewport.
     <section
       className="relative w-full overflow-hidden"
       style={{ minHeight: '100dvh', marginTop: '-4rem' }}
@@ -228,9 +261,10 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
               Explore trails
             </Link>
 
-            {/* Secondary — hidden until Phase 3 */}
+            {/* Mystery trail button */}
             <button
-              className="hidden inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-all"
+              onClick={() => setMysteryOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-all"
               style={{
                 color: 'rgba(255,255,255,0.85)',
                 border: '1.5px solid rgba(255,255,255,0.35)',
@@ -248,6 +282,11 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
           <FilterBar />
         </div>
       </div>
+
+      {/* Trail of the Day card */}
+      {totdPhotos.length > 0 && (
+        <TrailOfTheDay photos={totdPhotos} />
+      )}
 
       {/* Pause / play button (only when crossfade is active) */}
       {hasEnoughPhotos && !prefersReduced && (
@@ -283,6 +322,13 @@ export default function CinematicHero({ photos, trailCount }: CinematicHeroProps
           Photo via Wikimedia Commons
         </a>
       )}
+
+      {/* Mystery trail dialog */}
+      <MysteryTrail
+        trails={mysteryTrails}
+        open={mysteryOpen}
+        onClose={() => setMysteryOpen(false)}
+      />
     </section>
   );
 }

@@ -56,7 +56,7 @@ const REGIONS = [
 // Hero section (server component that fetches images + trail count)
 // ---------------------------------------------------------------------------
 
-async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCount: number }> {
+async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCount: number; startIndex: number }> {
   // Default fallback count using local data
   const localCount = trails.length;
 
@@ -71,7 +71,7 @@ async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCou
       }>),
       (supabase
         .from('trails')
-        .select('slug, name, image_url, image_source_url')
+        .select('slug, name, image_url, image_source_url, region, max_altitude_m, difficulty, description')
         .not('image_url', 'is', null)
         .limit(5) as unknown as Promise<{
           data: Array<{
@@ -79,6 +79,10 @@ async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCou
             name: string;
             image_url: string | null;
             image_source_url: string | null;
+            region: string | null;
+            max_altitude_m: number | null;
+            difficulty: string | null;
+            description: string | null;
           }> | null;
           error: { message: string } | null;
         }>),
@@ -94,19 +98,27 @@ async function fetchHeroData(): Promise<{ photos: CinematicHeroPhoto[]; trailCou
           image_source_url: row.image_source_url,
           name: row.name,
           slug: row.slug,
+          state: row.region ?? undefined,
+          max_altitude: row.max_altitude_m ?? undefined,
+          difficulty: row.difficulty ?? undefined,
+          description: row.description ?? undefined,
         })) ?? [];
 
-    return { photos, trailCount };
+    // Deterministic Trail of the Day selection — find that trail's index in photos
+    const dateIndex = Math.floor(Date.now() / 86400000);
+    const totdIdx = photos.length > 0 ? dateIndex % photos.length : 0;
+
+    return { photos, trailCount, startIndex: totdIdx };
   } catch {
-    return { photos: [], trailCount: localCount };
+    return { photos: [], trailCount: localCount, startIndex: 0 };
   }
 }
 
 async function HeroSection() {
-  const { photos, trailCount } = await fetchHeroData();
+  const { photos, trailCount, startIndex } = await fetchHeroData();
 
   return (
-    <CinematicHero photos={photos} trailCount={trailCount} />
+    <CinematicHero photos={photos} trailCount={trailCount} startIndex={startIndex} />
   );
 }
 
