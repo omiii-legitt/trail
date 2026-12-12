@@ -2,6 +2,8 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { Mountain, MapPin, Globe, Map } from 'lucide-react';
 import { trails } from '../../data/trails';
+
+export const dynamic = 'force-dynamic';
 import TrailCard from '@/components/trail/TrailCard';
 import BestMonthPicker from '@/components/ui/BestMonthPicker';
 import CinematicHero from '@/components/hero/CinematicHero';
@@ -87,13 +89,14 @@ async function fetchHeroData(): Promise<HeroData> {
       }>),
       (supabase
         .from('trails')
-        .select('slug, name, image_url, image_source_url, region, max_altitude_m, difficulty, description')
+        .select('slug, name, image_url, image_thumb_url, image_source_url, region, max_altitude_m, difficulty, description')
         .not('image_url', 'is', null)
         .limit(5) as unknown as Promise<{
           data: Array<{
             slug: string;
             name: string;
             image_url: string | null;
+            image_thumb_url: string | null;
             image_source_url: string | null;
             region: string | null;
             max_altitude_m: number | null;
@@ -122,11 +125,16 @@ async function fetchHeroData(): Promise<HeroData> {
 
     const trailCount = countResult.count ?? localCount;
 
+    if (photosResult.error) {
+      console.error('[hero] Supabase error:', photosResult.error);
+    }
+
     const photos: CinematicHeroPhoto[] =
       photosResult.data
         ?.filter((row) => row.image_url)
         .map((row) => ({
           image_url: row.image_url as string,
+          image_thumb_url: row.image_thumb_url,
           image_source_url: row.image_source_url,
           name: row.name,
           slug: row.slug,
@@ -135,6 +143,8 @@ async function fetchHeroData(): Promise<HeroData> {
           difficulty: row.difficulty ?? undefined,
           description: row.description ?? undefined,
         })) ?? [];
+
+    console.log('[hero] photos found:', photos.length);
 
     // Deterministic Trail of the Day selection — find that trail's index in photos
     const dateIndex = Math.floor(Date.now() / 86400000);

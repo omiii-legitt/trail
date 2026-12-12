@@ -12,6 +12,7 @@ import type { MysteryTrailItem } from './MysteryTrail';
 
 export interface CinematicHeroPhoto {
   image_url: string;
+  image_thumb_url?: string | null;
   image_source_url?: string | null;
   name: string;
   slug: string;
@@ -101,7 +102,7 @@ function RidgelineFallback() {
 // ─── Main component ──────────────────────────────────────────────────────────
 
 export default function CinematicHero({ photos, trailCount, startIndex }: CinematicHeroProps) {
-  const hasEnoughPhotos = photos.length >= 3;
+  const hasEnoughPhotos = photos.length >= 2;
 
   // Determine initial index: startIndex (clamped) or 0
   const initialIdx =
@@ -116,6 +117,7 @@ export default function CinematicHero({ photos, trailCount, startIndex }: Cinema
   const [paused, setPaused] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
   const [mysteryOpen, setMysteryOpen] = useState(false);
+  const [failedSlugs, setFailedSlugs] = useState<Set<string>>(new Set());
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Detect reduced motion on client only (avoids hydration mismatch).
@@ -180,19 +182,28 @@ export default function CinematicHero({ photos, trailCount, startIndex }: Cinema
                 zIndex: idx === activeIdx ? 1 : 0,
               }}
             >
-              <Image
-                src={photo.image_url}
-                alt=""
-                fill
-                sizes="100vw"
-                className={[
-                  'object-cover',
-                  !prefersReduced && idx === activeIdx ? 'hero-ken-burns' : '',
-                ].filter(Boolean).join(' ')}
-                priority={idx === 0}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                aria-hidden="true"
-              />
+              {!failedSlugs.has(photo.slug) && (
+                <Image
+                  src={photo.image_url}
+                  alt=""
+                  fill
+                  sizes="100vw"
+                  className={[
+                    'object-cover',
+                    !prefersReduced && idx === activeIdx ? 'hero-ken-burns' : '',
+                  ].filter(Boolean).join(' ')}
+                  priority={idx === 0}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  aria-hidden="true"
+                  onError={() => {
+                    setFailedSlugs((prev) => {
+                      const next = new Set(prev);
+                      next.add(photo.slug);
+                      return next;
+                    });
+                  }}
+                />
+              )}
             </div>
           ))}
         </div>
