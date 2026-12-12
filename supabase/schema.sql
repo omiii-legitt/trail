@@ -211,3 +211,16 @@ CREATE POLICY "reviews_update_own" ON public.reviews
 DROP POLICY IF EXISTS "reviews_delete_own" ON public.reviews;
 CREATE POLICY "reviews_delete_own" ON public.reviews
   FOR DELETE USING (auth.uid() = user_id);
+
+-- ============================================================
+-- ROLE GRANTS
+-- GRANT statements are safe to re-run. Writes to public.trails stay
+-- service-role-only (see trails_service_insert/update above); anon gets
+-- read access to trails only, matching the public trails_select_all policy.
+-- ============================================================
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles        TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.favorites       TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.completed_hikes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.reviews         TO authenticated;
+GRANT SELECT ON public.trails TO anon, authenticated;

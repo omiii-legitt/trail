@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS public.saved_trails (
 
 CREATE INDEX IF NOT EXISTS saved_trails_user_idx ON public.saved_trails (user_id);
 
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.saved_trails TO authenticated;
+
 ALTER TABLE public.saved_trails ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "saved_trails_select_own" ON public.saved_trails;
@@ -20,6 +22,10 @@ CREATE POLICY "saved_trails_select_own" ON public.saved_trails
 DROP POLICY IF EXISTS "saved_trails_insert_own" ON public.saved_trails;
 CREATE POLICY "saved_trails_insert_own" ON public.saved_trails
   FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "saved_trails_update_own" ON public.saved_trails;
+CREATE POLICY "saved_trails_update_own" ON public.saved_trails
+  FOR UPDATE USING (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "saved_trails_delete_own" ON public.saved_trails;
 CREATE POLICY "saved_trails_delete_own" ON public.saved_trails

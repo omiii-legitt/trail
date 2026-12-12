@@ -9,17 +9,21 @@
 --   trail's database UUID first.
 --
 -- RUN ORDER for the whole SQL set (Supabase SQL editor, one file at a time):
---   1. supabase/schema.sql                      -- base tables + RLS
+--   (full order and notes: supabase/README.md)
+--   1. supabase/schema.sql                      -- base tables + RLS + grants
 --   2. supabase/migration-add-image-columns.sql  -- image columns on trails
 --   3. supabase/migration-image-approved.sql      -- image_approved gate
 --   4. supabase/migration-hero-fact.sql           -- hero_fact column
 --   5. supabase/migration-saved-trails.sql        -- saved_trails bookmarks
---   6. supabase/migration-trail-logs.sql          -- THIS FILE
---   7. Data files (any order, idempotent):
+--   6. supabase/migration-saved-itineraries.sql   -- saved_itineraries planner
+--   7. supabase/migration-trail-logs.sql          -- THIS FILE
+--   8. Data files (any order, idempotent):
 --        supabase/seed.sql / supabase/seed/seed-*.sql
 --        supabase/images.sql or supabase/photos-local.sql
 --        supabase/hero-facts.sql
---        supabase/approve-photos.sql (after photo review)
+--   9. Photo approval UPDATE statements: exported from the photo-review tool
+--      (scripts/generate-photo-review.ts -> scripts/output/photo-review.html,
+--      "Export SQL" button); there is no tracked approve-photos.sql.
 --
 -- NOTES
 --   * Idempotent: CREATE TABLE IF NOT EXISTS + DROP POLICY IF EXISTS guards.
@@ -41,6 +45,8 @@ CREATE TABLE IF NOT EXISTS public.trail_logs (
 );
 
 CREATE INDEX IF NOT EXISTS trail_logs_user_idx ON public.trail_logs (user_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.trail_logs TO authenticated;
 
 ALTER TABLE public.trail_logs ENABLE ROW LEVEL SECURITY;
 
