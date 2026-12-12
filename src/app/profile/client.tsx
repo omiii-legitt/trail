@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import TrailCard from '@/components/trail/TrailCard';
 import type { Trail } from '@/types/trail';
-import type { Database } from '@/lib/supabase/types';
 
 // Avoid `never` inference from Supabase's overloaded .from() signature
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -18,43 +17,25 @@ function db(supabase: NonNullable<ReturnType<typeof createClient>>): any {
 // Types
 // ---------------------------------------------------------------------------
 
-type CompletedHikeRow = Database['public']['Tables']['completed_hikes']['Row'] & {
-  trail: { slug: string; name: string } | null;
-};
+// The trail page writes these two tables (see useTrailLog), keyed by slug.
+interface SavedRow {
+  trail_slug: string;
+}
 
-type FavoriteRow = Database['public']['Tables']['favorites']['Row'] & {
-  trail: Trail | null;
-};
+interface LogRow {
+  trail_slug: string;
+  completed: boolean;
+  completed_on: string | null;
+  rating: number | null;
+}
 
-type ReviewRow = Database['public']['Tables']['reviews']['Row'] & {
-  trail: { slug: string; name: string } | null;
-};
+type Tab = 'saved' | 'completed' | 'rated';
 
-// ---------------------------------------------------------------------------
-// Star rating display
-// ---------------------------------------------------------------------------
-
-function StarRating({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange?: (n: number) => void;
-}) {
+function Stars({ value }: { value: number }) {
   return (
-    <span className="inline-flex gap-0.5" aria-label={`${value} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          onClick={() => onChange?.(n)}
-          className={`text-lg leading-none ${n <= value ? 'text-amber-400' : 'text-gray-300 dark:text-gray-600'} ${onChange ? 'hover:text-amber-400 cursor-pointer' : 'cursor-default'}`}
-          aria-label={`${n} star${n !== 1 ? 's' : ''}`}
-          disabled={!onChange}
-        >
-          ★
-        </button>
-      ))}
+    <span className="text-amber-400 text-sm" role="img" aria-label={`${value} out of 5 stars`}>
+      {'★'.repeat(value)}
+      <span className="text-gray-300 dark:text-gray-600">{'★'.repeat(5 - value)}</span>
     </span>
   );
 }
@@ -73,282 +54,90 @@ function StatCard({ label, value }: { label: string; value: string | number }) {
 }
 
 // ---------------------------------------------------------------------------
-// Inline notes editor
-// ---------------------------------------------------------------------------
-
-function NotesEditor({
-  hikeId,
-  initial,
-  onSave,
-}: {
-  hikeId: string;
-  initial: string | null;
-  onSave: (id: string, text: string) => Promise<void>;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(initial ?? '');
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    setSaving(true);
-    await onSave(hikeId, text);
-    setSaving(false);
-    setEditing(false);
-  };
-
-  if (editing) {
-    return (
-      <div className="mt-2">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={3}
-          className="w-full text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 resize-none"
-          placeholder="Add personal notes…"
-          aria-label="Personal notes"
-        />
-        <div className="flex gap-2 mt-1">
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="text-xs px-3 py-1.5 rounded-lg bg-green-700 hover:bg-green-800 text-white font-medium disabled:opacity-60 transition-colors"
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            onClick={() => setEditing(false)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-2 flex items-start gap-2">
-      <p className="flex-1 text-sm text-gray-600 dark:text-gray-300 italic">
-        {text || 'No notes yet.'}
-      </p>
-      <button
-        onClick={() => setEditing(true)}
-        className="text-xs text-green-700 dark:text-green-400 hover:underline flex-shrink-0"
-        aria-label="Edit notes"
-      >
-        Edit
-      </button>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Inline review editor
-// ---------------------------------------------------------------------------
-
-function ReviewEditor({
-  trailId,
-  initial,
-  onSave,
-}: {
-  trailId: string;
-  initial: { stars: number; text: string } | null;
-  onSave: (id: string, stars: number, text: string) => Promise<void>;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [stars, setStars] = useState(initial?.stars ?? 0);
-  const [text, setText] = useState(initial?.text ?? '');
-  const [saving, setSaving] = useState(false);
-
-  const handleSave = async () => {
-    if (stars === 0) return;
-    setSaving(true);
-    await onSave(trailId, stars, text);
-    setSaving(false);
-    setEditing(false);
-  };
-
-  if (editing) {
-    return (
-      <div className="mt-2">
-        <StarRating value={stars} onChange={setStars} />
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={2}
-          className="w-full mt-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-600 resize-none"
-          placeholder="Share your thoughts…"
-          aria-label="Review text"
-        />
-        <div className="flex gap-2 mt-1">
-          <button
-            onClick={handleSave}
-            disabled={saving || stars === 0}
-            className="text-xs px-3 py-1.5 rounded-lg bg-green-700 hover:bg-green-800 text-white font-medium disabled:opacity-60 transition-colors"
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            onClick={() => setEditing(false)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!initial) {
-    return (
-      <button
-        onClick={() => setEditing(true)}
-        className="mt-2 text-xs text-green-700 dark:text-green-400 hover:underline"
-      >
-        + Add review
-      </button>
-    );
-  }
-
-  return (
-    <div className="mt-2 flex items-start gap-2">
-      <div className="flex-1">
-        <StarRating value={initial.stars} />
-        {initial.text && (
-          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 italic">
-            &ldquo;{initial.text}&rdquo;
-          </p>
-        )}
-      </div>
-      <button
-        onClick={() => setEditing(true)}
-        className="text-xs text-green-700 dark:text-green-400 hover:underline flex-shrink-0"
-        aria-label="Edit review"
-      >
-        Edit
-      </button>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Tab definitions
-// ---------------------------------------------------------------------------
-
-type Tab = 'overview' | 'completed' | 'favorites' | 'reviews';
-
-// ---------------------------------------------------------------------------
 // Main profile client component
 // ---------------------------------------------------------------------------
 
-export default function ProfileClient() {
-  const supabase = createClient();
+export default function ProfileClient({ trails }: { trails: Trail[] }) {
+  const supabase = useMemo(() => createClient(), []);
   const configured = supabase !== null;
 
   const [user, setUser] = useState<User | null>(null);
-  const [memberSince, setMemberSince] = useState('');
-
-  const [completedHikes, setCompletedHikes] = useState<CompletedHikeRow[]>([]);
-  const [favorites, setFavorites] = useState<FavoriteRow[]>([]);
-  const [reviews, setReviews] = useState<ReviewRow[]>([]);
-
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [saved, setSaved] = useState<SavedRow[]>([]);
+  const [logs, setLogs] = useState<LogRow[]>([]);
+  const [loading, setLoading] = useState(configured);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>('saved');
 
   useEffect(() => {
-    if (!configured || !supabase) {
-      void Promise.resolve().then(() => setLoading(false));
-      return;
-    }
+    if (!supabase) return;
+    let cancelled = false;
 
     async function load() {
-      const client = db(supabase!);
-
       const { data: authData } = await supabase!.auth.getUser();
+      if (cancelled) return;
       const u = authData.user;
       setUser(u ?? null);
-      if (u?.created_at) {
-        setMemberSince(
-          new Date(u.created_at).toLocaleDateString('en-IN', {
-            month: 'long',
-            year: 'numeric',
-          }),
-        );
-      }
-
       if (!u) {
         setLoading(false);
         return;
       }
 
-      const { data: hikes } = await client
-        .from('completed_hikes')
-        .select('*, trail:trails(slug, name)')
-        .eq('user_id', u.id)
-        .order('completed_on', { ascending: false });
+      const client = db(supabase!);
+      const [savedRes, logRes] = await Promise.all([
+        client
+          .from('saved_trails')
+          .select('trail_slug')
+          .eq('user_id', u.id)
+          .order('created_at', { ascending: false }),
+        client
+          .from('trail_logs')
+          .select('trail_slug, completed, completed_on, rating')
+          .eq('user_id', u.id)
+          .order('updated_at', { ascending: false }),
+      ]);
+      if (cancelled) return;
 
-      const { data: favs } = await client
-        .from('favorites')
-        .select('*, trail:trails(*)')
-        .eq('user_id', u.id)
-        .order('created_at', { ascending: false });
-
-      const { data: revs } = await client
-        .from('reviews')
-        .select('*, trail:trails(slug, name)')
-        .eq('user_id', u.id)
-        .order('updated_at', { ascending: false });
-
-      setCompletedHikes((hikes as CompletedHikeRow[]) ?? []);
-      setFavorites((favs as FavoriteRow[]) ?? []);
-      setReviews((revs as ReviewRow[]) ?? []);
+      const failed = savedRes.error ?? logRes.error;
+      if (failed) {
+        console.error('[profile] load failed', failed);
+        setError(`Could not load your trails. (${failed.message})`);
+      }
+      setSaved((savedRes.data as SavedRow[]) ?? []);
+      setLogs((logRes.data as LogRow[]) ?? []);
       setLoading(false);
     }
 
-    load();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [configured]);
+    load().catch((err: unknown) => {
+      if (cancelled) return;
+      console.error('[profile] load failed', err);
+      setError('Could not load your trails.');
+      setLoading(false);
+    });
 
-  const saveNotes = useCallback(
-    async (hikeId: string, text: string) => {
-      if (!supabase) return;
-      await db(supabase)
-        .from('completed_hikes')
-        .update({ notes: text })
-        .eq('id', hikeId);
-      setCompletedHikes((prev) =>
-        prev.map((h) => (h.id === hikeId ? { ...h, notes: text } : h)),
-      );
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase]);
+
+  const removeSaved = useCallback(
+    async (slug: string) => {
+      if (!supabase || !user) return;
+      const { error: deleteError } = await db(supabase)
+        .from('saved_trails')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('trail_slug', slug);
+      if (deleteError) {
+        setError(`Could not remove that trail. (${deleteError.message})`);
+        return;
+      }
+      setSaved((prev) => prev.filter((r) => r.trail_slug !== slug));
     },
-    [supabase],
+    [supabase, user],
   );
 
-  const saveReview = useCallback(
-    async (reviewId: string, stars: number, text: string) => {
-      if (!supabase) return;
-      await db(supabase)
-        .from('reviews')
-        .update({ rating: stars, body: text })
-        .eq('id', reviewId);
-      setReviews((prev) =>
-        prev.map((r) =>
-          r.id === reviewId ? { ...r, rating: stars, body: text } : r,
-        ),
-      );
-    },
-    [supabase],
-  );
+  const bySlug = useMemo(() => new Map(trails.map((t) => [t.slug, t])), [trails]);
 
-  const removeFavorite = useCallback(
-    async (favId: string) => {
-      if (!supabase) return;
-      await db(supabase).from('favorites').delete().eq('id', favId);
-      setFavorites((prev) => prev.filter((f) => f.id !== favId));
-    },
-    [supabase],
-  );
-
-  // Unconfigured guard — after all hooks
   if (!configured) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
@@ -359,49 +148,12 @@ export default function ProfileClient() {
     );
   }
 
-  // Computed stats
-  const totalKm = completedHikes.reduce(
-    (sum, h) => sum + ((h.trail as unknown as Trail)?.distanceKm ?? 0),
-    0,
-  );
-  const totalElevation = completedHikes.reduce(
-    (sum, h) => sum + ((h.trail as unknown as Trail)?.elevationGainM ?? 0),
-    0,
-  );
-
-  // Avatar initials
-  const displayName =
-    user?.user_metadata?.full_name as string | undefined ??
-    user?.email?.split('@')[0] ??
-    'Hiker';
-  const initials = displayName
-    .split(' ')
-    .map((w: string) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
-
-  const TABS: { key: Tab; label: string }[] = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'completed', label: `Completed (${completedHikes.length})` },
-    { key: 'favorites', label: `Favorites (${favorites.length})` },
-    { key: 'reviews', label: `Reviews (${reviews.length})` },
-  ];
-
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-16">
-        <div className="animate-pulse space-y-4">
-          <div className="h-20 bg-gray-200 dark:bg-gray-700 rounded-full w-20 mb-4" />
-          <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-48" />
-          <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-64" />
-          <div className="grid grid-cols-4 gap-4 mt-6">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-20 bg-gray-200 dark:bg-gray-700 rounded-xl" />
-            ))}
-          </div>
-        </div>
+      <div className="max-w-4xl mx-auto px-4 py-16 animate-pulse space-y-4" aria-busy="true">
+        <div className="h-20 w-20 bg-gray-200 dark:bg-gray-700 rounded-full" />
+        <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-48" />
+        <div className="h-24 bg-gray-200 dark:bg-gray-700 rounded-xl" />
       </div>
     );
   }
@@ -409,9 +161,7 @@ export default function ProfileClient() {
   if (!user) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
-          You are not signed in.
-        </p>
+        <p className="text-gray-600 dark:text-gray-400 mb-4">You are not signed in.</p>
         <Link
           href="/auth/login"
           className="inline-block px-6 py-2.5 bg-green-700 hover:bg-green-800 text-white rounded-lg font-medium text-sm transition-colors"
@@ -422,11 +172,80 @@ export default function ProfileClient() {
     );
   }
 
+  const savedTrails = saved.flatMap((r) => bySlug.get(r.trail_slug) ?? []);
+  const withTrail = (rows: LogRow[]) =>
+    rows.flatMap((r) => {
+      const trail = bySlug.get(r.trail_slug);
+      return trail ? [{ ...r, trail }] : [];
+    });
+  const completed = withTrail(logs.filter((r) => r.completed));
+  const rated = withTrail(logs.filter((r) => r.rating !== null));
+
+  const totalKm = completed.reduce((sum, r) => sum + r.trail.distanceKm, 0);
+  const totalElevation = completed.reduce((sum, r) => sum + r.trail.elevationGainM, 0);
+
+  const displayName =
+    (user.user_metadata?.full_name as string | undefined) ??
+    user.email?.split('@')[0] ??
+    'Hiker';
+  const initials = displayName
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+  const avatarUrl = user.user_metadata?.avatar_url as string | undefined;
+  const memberSince = user.created_at
+    ? new Date(user.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+    : '';
+
+  const TABS: { key: Tab; label: string }[] = [
+    { key: 'saved', label: `Saved (${savedTrails.length})` },
+    { key: 'completed', label: `Completed (${completed.length})` },
+    { key: 'rated', label: `Rated (${rated.length})` },
+  ];
+
+  const empty = (message: string) => (
+    <p className="text-sm text-gray-500 dark:text-gray-400">
+      {message}{' '}
+      <Link href="/explore" className="text-green-700 dark:text-green-400 hover:underline">
+        Explore trails
+      </Link>
+    </p>
+  );
+
+  const logList = (rows: typeof completed) => (
+    <ul className="space-y-3">
+      {rows.map((r) => (
+        <li
+          key={r.trail_slug}
+          className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          <Link
+            href={`/trails/${r.trail_slug}`}
+            className="font-medium text-gray-900 dark:text-white hover:text-green-700 dark:hover:text-green-400 transition-colors"
+          >
+            {r.trail.name}
+          </Link>
+          <span className="flex items-center gap-3">
+            {r.rating !== null && <Stars value={r.rating} />}
+            {r.completed && r.completed_on && (
+              <span className="text-xs text-gray-400 dark:text-gray-500">
+                {new Date(r.completed_on).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      {/* ----------------------------------------------------------------- */}
-      {/* Header                                                             */}
-      {/* ----------------------------------------------------------------- */}
+    <div className="w-full min-w-0 max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center gap-5 mb-8">
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -443,28 +262,23 @@ export default function ProfileClient() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{displayName}</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
-            Member since {memberSince}
-          </p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Member since {memberSince}</p>
         </div>
       </div>
 
-      {/* ----------------------------------------------------------------- */}
-      {/* Stats                                                              */}
-      {/* ----------------------------------------------------------------- */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
         <StatCard label="km hiked" value={totalKm.toFixed(1)} />
-        <StatCard
-          label="elevation gain"
-          value={`${totalElevation.toLocaleString()} m`}
-        />
-        <StatCard label="trails completed" value={completedHikes.length} />
-        <StatCard label="favorites" value={favorites.length} />
+        <StatCard label="elevation gain" value={`${totalElevation.toLocaleString()} m`} />
+        <StatCard label="trails completed" value={completed.length} />
+        <StatCard label="saved" value={savedTrails.length} />
       </div>
 
-      {/* ----------------------------------------------------------------- */}
-      {/* Tabs                                                               */}
-      {/* ----------------------------------------------------------------- */}
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+
       <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700 mb-6 overflow-x-auto">
         {TABS.map((t) => (
           <button
@@ -482,207 +296,34 @@ export default function ProfileClient() {
         ))}
       </div>
 
-      {/* ----------------------------------------------------------------- */}
-      {/* Overview tab                                                       */}
-      {/* ----------------------------------------------------------------- */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <section>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-              Recent hikes
-            </h2>
-            {completedHikes.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                No completed hikes yet.{' '}
-                <Link href="/explore" className="text-green-700 dark:text-green-400 hover:underline">
-                  Explore trails
-                </Link>
-              </p>
-            ) : (
-              <ul className="space-y-3">
-                {completedHikes.slice(0, 3).map((h) => (
-                  <li
-                    key={h.id}
-                    className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
-                  >
-                    <div className="flex items-center justify-between">
-                      <Link
-                        href={`/trails/${h.trail?.slug ?? ''}`}
-                        className="font-medium text-gray-900 dark:text-white hover:text-green-700 dark:hover:text-green-400 transition-colors"
-                      >
-                        {h.trail?.name ?? 'Unknown trail'}
-                      </Link>
-                      <span className="text-xs text-gray-400 dark:text-gray-500">
-                        {new Date(h.completed_on).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-              Recent favorites
-            </h2>
-            {favorites.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">No favorites yet.</p>
-            ) : (
-              <div className="grid sm:grid-cols-2 gap-3">
-                {favorites.slice(0, 4).map(
-                  (f) =>
-                    f.trail && (
-                      <TrailCard key={f.id} trail={f.trail} variant="compact" />
-                    ),
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* ----------------------------------------------------------------- */}
-      {/* Completed tab                                                      */}
-      {/* ----------------------------------------------------------------- */}
-      {activeTab === 'completed' && (
-        <div>
-          {completedHikes.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              You have not logged any completed hikes.
-            </p>
-          ) : (
-            <ul className="space-y-4">
-              {completedHikes.map((h) => {
-                const matchingReview =
-                  reviews.find((r) => r.trail?.slug === h.trail?.slug) ?? null;
-                return (
-                  <li
-                    key={h.id}
-                    className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
-                  >
-                    <div className="flex items-center justify-between">
-                      <Link
-                        href={`/trails/${h.trail?.slug ?? ''}`}
-                        className="font-semibold text-gray-900 dark:text-white hover:text-green-700 dark:hover:text-green-400 transition-colors"
-                      >
-                        {h.trail?.name ?? 'Unknown trail'}
-                      </Link>
-                      <span className="text-xs text-gray-400 dark:text-gray-500">
-                        {new Date(h.completed_on).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </span>
-                    </div>
-
-                    {/* Notes */}
-                    <NotesEditor
-                      hikeId={h.id}
-                      initial={h.notes}
-                      onSave={saveNotes}
-                    />
-
-                    {/* Review */}
-                    {matchingReview && (
-                      <ReviewEditor
-                        trailId={matchingReview.id}
-                        initial={{ stars: matchingReview.rating, text: matchingReview.body ?? '' }}
-                        onSave={saveReview}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* ----------------------------------------------------------------- */}
-      {/* Favorites tab                                                      */}
-      {/* ----------------------------------------------------------------- */}
-      {activeTab === 'favorites' && (
-        <div>
-          {favorites.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              You have not saved any favorites.{' '}
-              <Link href="/explore" className="text-green-700 dark:text-green-400 hover:underline">
-                Explore trails
-              </Link>
-            </p>
-          ) : (
-            <ul className="space-y-3">
-              {favorites.map(
-                (f) =>
-                  f.trail && (
-                    <li key={f.id} className="flex items-start gap-3">
-                      <div className="flex-1">
-                        <TrailCard trail={f.trail} variant="compact" />
-                      </div>
-                      <button
-                        onClick={() => removeFavorite(f.id)}
-                        aria-label={`Remove ${f.trail.name} from favorites`}
-                        className="mt-1 flex-shrink-0 p-2 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
-                        title="Remove favorite"
-                      >
-                        ✕
-                      </button>
-                    </li>
-                  ),
-              )}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {/* ----------------------------------------------------------------- */}
-      {/* Reviews tab                                                        */}
-      {/* ----------------------------------------------------------------- */}
-      {activeTab === 'reviews' && (
-        <div>
-          {reviews.length === 0 ? (
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              You have not written any reviews yet.
-            </p>
-          ) : (
-            <ul className="space-y-4">
-              {reviews.map((r) => (
-                <li
-                  key={r.id}
-                  className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800"
+      {activeTab === 'saved' &&
+        (savedTrails.length === 0 ? (
+          empty('No saved trails yet.')
+        ) : (
+          <ul className="space-y-3">
+            {savedTrails.map((trail) => (
+              <li key={trail.slug} className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <TrailCard trail={trail} variant="compact" />
+                </div>
+                <button
+                  onClick={() => void removeSaved(trail.slug)}
+                  aria-label={`Remove ${trail.name} from saved trails`}
+                  className="mt-1 flex-shrink-0 p-2 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-colors"
+                  title="Remove"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <Link
-                      href={`/trails/${r.trail?.slug ?? ''}`}
-                      className="font-semibold text-gray-900 dark:text-white hover:text-green-700 dark:hover:text-green-400 transition-colors"
-                    >
-                      {r.trail?.name ?? 'Unknown trail'}
-                    </Link>
-                    <span className="text-xs text-gray-400 dark:text-gray-500">
-                      {new Date(r.updated_at).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                  <ReviewEditor
-                    trailId={r.id}
-                    initial={{ stars: r.rating, text: r.body ?? '' }}
-                    onSave={saveReview}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+
+      {activeTab === 'completed' &&
+        (completed.length === 0 ? empty('No completed hikes yet.') : logList(completed))}
+
+      {activeTab === 'rated' &&
+        (rated.length === 0 ? empty('No ratings yet.') : logList(rated))}
     </div>
   );
 }
