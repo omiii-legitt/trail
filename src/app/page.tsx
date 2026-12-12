@@ -10,7 +10,7 @@ import CinematicHero from '@/components/hero/CinematicHero';
 import type { CinematicHeroPhoto } from '@/components/hero/CinematicHero';
 import PhotoStrip from '@/components/home/PhotoStrip';
 import type { PhotoStripTrail } from '@/components/home/PhotoStrip';
-import { createClient } from '@/lib/supabase/server';
+import { getTrailsWithImages } from '@/lib/trails-data';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -75,101 +75,66 @@ interface HeroData {
 }
 
 async function fetchHeroData(): Promise<HeroData> {
-  // Default fallback count using local data
-  const localCount = trails.length;
+  // trailCount always derives from the local 109-trail array so it matches
+  // the Explore page and filter bar (both use local data).
+  const trailCount = trails.length;
 
   try {
-    const supabase = await createClient();
+    // getTrailsWithImages merges Supabase image fields (image_url, image_thumb_url,
+    // image_source_url, etc.) into the full 109-trail local array. It logs counts
+    // and any Supabase errors internally.
+    const mergedTrails = await getTrailsWithImages();
 
-    // Fetch total trail count, hero photos, and strip trails in parallel
-    const [countResult, photosResult, stripResult] = await Promise.all([
-      (supabase.from('trails').select('id', { count: 'exact', head: true }) as unknown as Promise<{
-        count: number | null;
-        error: { message: string } | null;
-      }>),
-      (supabase
-        .from('trails')
-        .select('slug, name, image_url, image_thumb_url, image_source_url, region, max_altitude_m, difficulty, description')
-        .not('image_url', 'is', null)
-        .limit(5) as unknown as Promise<{
-          data: Array<{
-            slug: string;
-            name: string;
-            image_url: string | null;
-            image_thumb_url: string | null;
-            image_source_url: string | null;
-            region: string | null;
-            max_altitude_m: number | null;
-            difficulty: string | null;
-            description: string | null;
-          }> | null;
-          error: { message: string } | null;
-        }>),
-      (supabase
-        .from('trails')
-        .select('slug, name, image_url, region, max_altitude_m, duration_days, difficulty, best_months')
-        .limit(200) as unknown as Promise<{
-          data: Array<{
-            slug: string;
-            name: string;
-            image_url: string | null;
-            region: string | null;
-            max_altitude_m: number | null;
-            duration_days: number | null;
-            difficulty: string | null;
-            best_months: string[] | null;
-          }> | null;
-          error: { message: string } | null;
-        }>),
-    ]);
+    // Hero photos: trails that have an image_url, prefer well-known slugs first.
+    const PREFERRED_HERO_SLUGS = [
+      'kedarkantha', 'rajgad', 'kalsubai', 'annapurna-circuit',
+      'valley-of-flowers', 'hampta-pass', 'roopkund', 'poon-hill',
+    ];
+    const withPhotos = mergedTrails.filter((t) => t.imageUrl);
+    const preferred = withPhotos.filter((t) => PREFERRED_HERO_SLUGS.includes(t.slug));
+    const rest = withPhotos.filter((t) => !PREFERRED_HERO_SLUGS.includes(t.slug));
+    const heroPool = [...preferred, ...rest].slice(0, 5);
 
-    const trailCount = countResult.count ?? localCount;
+    console.log('[hero] photos found:', heroPool.length, '/ total merged:', mergedTrails.length);
 
-    if (photosResult.error) {
-      console.error('[hero] Supabase error:', photosResult.error);
-    }
+    const photos: CinematicHeroPhoto[] = heroPool.map((t) => ({
+      image_url: t.imageUrl as string,
+      image_thumb_url: t.imageThumbUrl ?? null,
+      image_source_url: t.imageSourceUrl ?? null,
+      name: t.name,
+      slug: t.slug,
+      state: t.region,
+      max_altitude: t.maxAltitudeM,
+      difficulty: t.difficulty,
+      description: t.description,
+    }));
 
-    const photos: CinematicHeroPhoto[] =
-      photosResult.data
-        ?.filter((row) => row.image_url)
-        .map((row) => ({
-          image_url: row.image_url as string,
-          image_thumb_url: row.image_thumb_url,
-          image_source_url: row.image_source_url,
-          name: row.name,
-          slug: row.slug,
-          state: row.region ?? undefined,
-          max_altitude: row.max_altitude_m ?? undefined,
-          difficulty: row.difficulty ?? undefined,
-          description: row.description ?? undefined,
-        })) ?? [];
-
-    console.log('[hero] photos found:', photos.length);
-
-    // Deterministic Trail of the Day selection — find that trail's index in photos
+    // Deterministic Trail of the Day
     const dateIndex = Math.floor(Date.now() / 86400000);
-    const totdIdx = photos.length > 0 ? dateIndex % photos.length : 0;
+    const startIndex = photos.length > 0 ? dateIndex % photos.length : 0;
 
-    // Convert strip trails: best_months from string[] ("January"…) to number[] (1-12)
-    const stripTrails: PhotoStripTrail[] = (stripResult.data ?? []).map((row) => {
-      const bestMonthsNumeric: number[] = (row.best_months ?? [])
+    // Strip trails: all 109 merged trails (image fields populated where available).
+    // best_months in local data is string[] like ["December","January"]; convert to number[].
+    const stripTrails: PhotoStripTrail[] = mergedTrails.map((t) => {
+      const bestMonthsNumeric: number[] = (t.bestMonths ?? [])
         .map((m) => MONTH_NAMES_FOR_FILTER.indexOf(m as typeof MONTH_NAMES_FOR_FILTER[number]))
         .filter((n) => n > 0);
       return {
-        slug: row.slug,
-        name: row.name,
-        image_url: row.image_url ?? undefined,
-        state: row.region ?? undefined,
-        max_altitude: row.max_altitude_m ?? undefined,
-        days: row.duration_days ?? undefined,
-        difficulty: row.difficulty ?? undefined,
+        slug: t.slug,
+        name: t.name,
+        image_url: t.imageUrl,
+        state: t.region,
+        max_altitude: t.maxAltitudeM,
+        days: t.durationDays,
+        difficulty: t.difficulty,
         best_months: bestMonthsNumeric,
       };
     });
 
-    return { photos, trailCount, startIndex: totdIdx, stripTrails };
-  } catch {
-    return { photos: [], trailCount: localCount, startIndex: 0, stripTrails: [] };
+    return { photos, trailCount, startIndex, stripTrails };
+  } catch (err) {
+    console.error('[hero] fetchHeroData error:', err);
+    return { photos: [], trailCount, startIndex: 0, stripTrails: [] };
   }
 }
 

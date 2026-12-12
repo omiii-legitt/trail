@@ -1,8 +1,10 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { trails } from '../../../data/trails';
+import { getTrailsWithImages } from '@/lib/trails-data';
 import ExploreClient from './client';
 import { MapSkeleton } from '@/components/map';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Explore Trails – Trail Explorer',
@@ -12,7 +14,8 @@ export const metadata: Metadata = {
 
 // ExploreClient calls useSearchParams() which requires a Suspense boundary.
 // Without it Next.js App Router bails on the entire client subtree in production.
-export default function ExplorePage() {
+export default async function ExplorePage() {
+  const trails = await getTrailsWithImages();
   return (
     <Suspense
       fallback={

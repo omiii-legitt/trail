@@ -12,8 +12,6 @@ import { trails as localTrails } from '../../data/trails';
 import { createClient } from '@/lib/supabase/server';
 import type { Trail } from '@/types/trail';
 
-export const dynamic = 'force-dynamic';
-
 interface TrailImageRow {
   slug: string;
   image_url: string | null;
