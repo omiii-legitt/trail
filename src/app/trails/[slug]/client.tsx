@@ -773,6 +773,7 @@ export default function TrailDetailClient({
   trailDbId,
   supabaseConfigured,
 }: TrailDetailClientProps) {
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [lat, lng] = [trail.startCoords[1], trail.startCoords[0]];
   const googleMapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
   const osmAndUrl = `https://osmand.net/go?lat=${lat}&lon=${lng}`;
@@ -816,7 +817,7 @@ export default function TrailDetailClient({
         className={`relative h-72 md:h-96 w-full bg-gradient-to-br ${GRADIENT_BY_DIFFICULTY[trail.difficulty]} overflow-hidden`}
       >
         {/* Photo from Wikimedia Commons, or inline SVG mountain illustration */}
-        {trail.imageUrl ? (
+        {trail.imageUrl && !heroImgFailed ? (
           <Image
             src={trail.imageUrl}
             alt={`${trail.name} — ${trail.region}`}
@@ -824,6 +825,7 @@ export default function TrailDetailClient({
             priority
             sizes="100vw"
             className="object-cover"
+            onError={() => setHeroImgFailed(true)}
           />
         ) : (
           <MountainIllustration

@@ -1,15 +1,17 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Ruler, TrendingUp, Clock, MapPin } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import MountainIllustration from '@/components/trail/MountainIllustration';
 
-// Derive a 400px card thumbnail from the 1920px imageThumbUrl by replacing the width segment.
-// Wikimedia thumb URLs: .../thumb/{hash}/{file}/NNNpx-{file}
-function cardThumb(url: string): string {
-  return url.replace(/\/\d+px-/, '/400px-');
-}
+// Gradient data URI placeholder (forest green, matches app theme).
+// Pre-encoded so no Buffer (Node-only) is needed in the browser bundle.
+// SVG: <svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#143d22"/></svg>
+const BLUR_PLACEHOLDER =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPjxyZWN0IHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMxNDNkMjIiLz48L3N2Zz4=';
 
 const DIFFICULTY_BADGE: Record<Difficulty, string> = {
   Easy:     'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300',
@@ -41,6 +43,9 @@ interface TrailCardProps {
 
 export default function TrailCard({ trail, variant = 'full', selected = false, onClick }: TrailCardProps) {
   const topTags = trail.tags.slice(0, 3);
+  // imageThumbUrl is now a local /trail-photos/<slug>-thumb.webp; fall back to imageUrl
+  const thumbSrc = trail.imageThumbUrl ?? trail.imageUrl;
+  const [thumbFailed, setThumbFailed] = useState(false);
 
   if (variant === 'compact') {
     return (
@@ -57,16 +62,19 @@ export default function TrailCard({ trail, variant = 'full', selected = false, o
         aria-current={selected ? 'true' : undefined}
       >
         {/* 48×48 thumbnail or difficulty dot */}
-        {trail.imageThumbUrl ? (
+        {thumbSrc && !thumbFailed ? (
           <div className="flex-shrink-0 w-12 h-12 rounded-lg overflow-hidden relative mt-0.5">
             <Image
-              src={cardThumb(trail.imageThumbUrl)}
+              src={thumbSrc}
               alt=""
               fill
               sizes="48px"
               className="object-cover"
               loading="lazy"
               aria-hidden="true"
+              placeholder="blur"
+              blurDataURL={BLUR_PLACEHOLDER}
+              onError={() => setThumbFailed(true)}
             />
           </div>
         ) : (
@@ -138,14 +146,18 @@ export default function TrailCard({ trail, variant = 'full', selected = false, o
     >
       {/* Card thumbnail — 160px tall, lazy-loaded. Falls back to SVG illustration. */}
       <div className="relative h-32 w-full overflow-hidden">
-        {trail.imageThumbUrl ? (
+        {thumbSrc && !thumbFailed ? (
           <Image
-            src={cardThumb(trail.imageThumbUrl)}
+            src={thumbSrc}
             alt={trail.name}
             fill
             sizes="(max-width: 768px) 100vw, 400px"
             className="object-cover"
             loading="lazy"
+            priority={false}
+            placeholder="blur"
+            blurDataURL={BLUR_PLACEHOLDER}
+            onError={() => setThumbFailed(true)}
           />
         ) : (
           <MountainIllustration difficulty={trail.difficulty} ariaLabel={`Mountain landscape for ${trail.name}`} />

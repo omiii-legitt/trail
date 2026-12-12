@@ -103,6 +103,7 @@ function PhotoCard({ trail }: CardProps) {
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const colorized = inView || hovered || focused;
 
@@ -160,7 +161,7 @@ function PhotoCard({ trail }: CardProps) {
           transition: 'filter 300ms ease',
         }}
       >
-        {trail.image_url ? (
+        {trail.image_url && !imgFailed ? (
           <Image
             src={trail.image_url}
             alt=""
@@ -168,6 +169,7 @@ function PhotoCard({ trail }: CardProps) {
             sizes="(max-width: 768px) 50vw, 25vw"
             className="object-cover"
             aria-hidden="true"
+            onError={() => setImgFailed(true)}
           />
         ) : (
           <RidgeMini />

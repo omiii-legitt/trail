@@ -121,6 +121,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
   );
   const [clueCount, setClueCount] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useFocusTrap(containerRef, open);
@@ -162,6 +163,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
     setTrailIdx(next);
     setClueCount(0);
     setRevealed(false);
+    setImgFailed(false);
   }, [trails.length, trailIdx]);
 
   const [mounted, setMounted] = useState(false);
@@ -310,7 +312,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
           {/* Scrollable body */}
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {/* Photo — blurred until revealed */}
-            {trail.image_url ? (
+            {trail.image_url && !imgFailed ? (
               <div
                 style={{
                   position: 'relative',
@@ -332,6 +334,7 @@ export default function MysteryTrail({ trails, open, onClose }: MysteryTrailProp
                     transform: revealed ? 'scale(1)' : 'scale(1.1)',
                     transition: 'filter 600ms ease, transform 600ms ease',
                   }}
+                  onError={() => setImgFailed(true)}
                 />
               </div>
             ) : (
