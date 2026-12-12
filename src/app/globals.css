@@ -144,6 +144,22 @@
     opacity: 0.3;
   }
 }
+/* ─────────────────────────────────────────────
+   Hero section: Ken Burns slow scale
+───────────────────────────────────────────── */
+@keyframes hero-kb {
+  0%   { transform: scale(1.00); }
+  100% { transform: scale(1.06); }
+}
+.hero-ken-burns {
+  animation: hero-kb 16s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-ken-burns {
+    animation: none !important;
+  }
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;

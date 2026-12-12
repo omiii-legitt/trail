@@ -1,5 +1,6 @@
 /**
- * Cluster utility functions for map markers
+ * Cluster utility functions for map markers.
+ * computeDonutSegments has been removed — clusters now use native MapLibre layers.
  */
 
 export interface DifficultyCounts {
@@ -7,12 +8,6 @@ export interface DifficultyCounts {
   moderate: number;
   hard: number;
   expert: number;
-}
-
-export interface DonutSegment {
-  color: string;
-  strokeDasharray: string;
-  strokeDashoffset: number;
 }
 
 /**
@@ -38,55 +33,4 @@ export function aggregateDifficulty(
   }
 
   return counts;
-}
-
-/**
- * Converts difficulty counts to SVG circle stroke-dasharray/dashoffset values for a donut chart.
- * Returns one entry per difficulty tier with its color.
- * Zero-count tiers produce zero-length arcs.
- */
-export function computeDonutSegments(
-  counts: DifficultyCounts,
-  radius: number,
-  // strokeWidth is accepted for API symmetry but not needed in pure SVG dasharray math
-  _strokeWidth?: number
-): DonutSegment[] {
-  const colors = {
-    easy: '#22c55e',
-    moderate: '#f59e0b',
-    hard: '#f97316',
-    expert: '#ef4444',
-  };
-
-  const total = counts.easy + counts.moderate + counts.hard + counts.expert;
-  if (total === 0) return [];
-
-  const circumference = 2 * Math.PI * radius;
-  const segments: DonutSegment[] = [];
-  let cumulativeFraction = 0;
-
-  const tiers: Array<{ key: keyof DifficultyCounts; color: string }> = [
-    { key: 'easy', color: colors.easy },
-    { key: 'moderate', color: colors.moderate },
-    { key: 'hard', color: colors.hard },
-    { key: 'expert', color: colors.expert },
-  ];
-
-  for (const { key, color } of tiers) {
-    const count = counts[key];
-    if (count === 0) continue;
-
-    const fraction = count / total;
-    const arcLength = fraction * circumference;
-
-    segments.push({
-      color,
-      strokeDasharray: `${arcLength} ${circumference}`,
-      strokeDashoffset: -cumulativeFraction * circumference,
-    });
-
-    cumulativeFraction += fraction;
-  }
-
-  return segments;
 }

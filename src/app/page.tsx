@@ -1,14 +1,17 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { Mountain, MapPin, Footprints, Globe, Map } from 'lucide-react';
+import { Mountain, MapPin, Globe, Map } from 'lucide-react';
 import { trails } from '../../data/trails';
 import TrailCard from '@/components/trail/TrailCard';
-import { TrailMap } from '@/components/map';
 import BestMonthPicker from '@/components/ui/BestMonthPicker';
+import HeroBg from '@/components/hero/HeroBg';
+import type { HeroPhoto } from '@/components/hero/HeroBg';
+import SentenceBuilder from '@/components/hero/SentenceBuilder';
+import { createClient } from '@/lib/supabase/server';
 
-// Computed at build time
-const TRAIL_COUNT = trails.length;
-const TRAIL_COUNT_BADGE = `${Math.floor(TRAIL_COUNT / 10) * 10}+`;
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
 
 const TRENDING_INDIA_SLUGS = [
   'kedarkantha',
@@ -43,13 +46,180 @@ const REGIONS = [
   { label: 'Karnataka', region: 'Karnataka' },
   { label: 'Kerala', region: 'Kerala' },
   { label: 'Nepal Himalaya', region: 'Nepal' },
-  // New regions
   { label: 'Odisha', region: 'Odisha' },
   { label: 'Andhra Pradesh', region: 'Andhra Pradesh' },
   { label: 'Madhya Pradesh & Central', region: 'Madhya Pradesh' },
   { label: 'North East India', region: 'northeast' },
   { label: 'West Bengal Hills', region: 'West Bengal' },
 ];
+
+// Preferred hero trail slugs (must have image_url in DB)
+const HERO_PREFERRED_SLUGS = [
+  'kedarkantha',
+  'rajgad',
+  'kalsubai',
+  'annapurna-circuit',
+  'valley-of-flowers',
+  'roopkund',
+];
+
+// ---------------------------------------------------------------------------
+// Hero section (server component that fetches images)
+// ---------------------------------------------------------------------------
+
+async function fetchHeroPhotos(): Promise<HeroPhoto[]> {
+  try {
+    const supabase = await createClient();
+    // Use type cast since image columns may not be in the generated types yet
+    const { data, error } = await (supabase
+      .from('trails')
+      .select('slug, name, region, max_altitude_m, image_url, image_credit, image_license, image_source_url')
+      .not('image_url', 'is', null)
+      .in('slug', HERO_PREFERRED_SLUGS)
+      .limit(6) as unknown as Promise<{
+        data: Array<{
+          slug: string;
+          name: string;
+          region: string;
+          max_altitude_m: number | null;
+          image_url: string | null;
+          image_credit: string | null;
+          image_license: string | null;
+          image_source_url: string | null;
+        }> | null;
+        error: { message: string } | null;
+      }>);
+
+    if (error || !data || data.length === 0) {
+      // Fall back to local trail data images
+      return getLocalHeroPhotos();
+    }
+
+    const photos: HeroPhoto[] = data
+      .filter((row) => row.image_url)
+      .map((row) => ({
+        imageUrl: row.image_url as string,
+        name: row.name,
+        region: row.region,
+        slug: row.slug,
+        maxAltitudeM: row.max_altitude_m ?? 0,
+        imageCredit: row.image_credit,
+        imageLicense: row.image_license,
+        imageSourceUrl: row.image_source_url,
+      }));
+
+    // If fewer than 3 from preferred list, fill with any other trail with images
+    if (photos.length < 3) {
+      const { data: extras } = await (supabase
+        .from('trails')
+        .select('slug, name, region, max_altitude_m, image_url, image_credit, image_license, image_source_url')
+        .not('image_url', 'is', null)
+        .not('slug', 'in', `(${HERO_PREFERRED_SLUGS.join(',')})`)
+        .limit(6 - photos.length) as unknown as Promise<{
+          data: Array<{
+            slug: string;
+            name: string;
+            region: string;
+            max_altitude_m: number | null;
+            image_url: string | null;
+            image_credit: string | null;
+            image_license: string | null;
+            image_source_url: string | null;
+          }> | null;
+          error: { message: string } | null;
+        }>);
+
+      if (extras) {
+        for (const row of extras) {
+          if (row.image_url) {
+            photos.push({
+              imageUrl: row.image_url,
+              name: row.name,
+              region: row.region,
+              slug: row.slug,
+              maxAltitudeM: row.max_altitude_m ?? 0,
+              imageCredit: row.image_credit,
+              imageLicense: row.image_license,
+              imageSourceUrl: row.image_source_url,
+            });
+          }
+        }
+      }
+    }
+
+    return photos.length >= 3 ? photos : getLocalHeroPhotos();
+  } catch {
+    return getLocalHeroPhotos();
+  }
+}
+
+function getLocalHeroPhotos(): HeroPhoto[] {
+  // Fallback: use imageUrl from local trail data
+  const preferredOrder = [...HERO_PREFERRED_SLUGS];
+  const photos: HeroPhoto[] = [];
+
+  for (const slug of preferredOrder) {
+    const t = trails.find((tr) => tr.slug === slug);
+    if (t?.imageUrl) {
+      photos.push({
+        imageUrl: t.imageUrl,
+        name: t.name,
+        region: t.region,
+        slug: t.slug,
+        maxAltitudeM: t.maxAltitudeM,
+        imageCredit: t.imageCredit,
+        imageLicense: t.imageLicense,
+        imageSourceUrl: t.imageSourceUrl,
+      });
+    }
+  }
+
+  // Also check remaining trails if still < 3
+  if (photos.length < 3) {
+    for (const t of trails) {
+      if (photos.length >= 6) break;
+      if (photos.some((p) => p.slug === t.slug)) continue;
+      if (t.imageUrl) {
+        photos.push({
+          imageUrl: t.imageUrl,
+          name: t.name,
+          region: t.region,
+          slug: t.slug,
+          maxAltitudeM: t.maxAltitudeM,
+          imageCredit: t.imageCredit,
+          imageLicense: t.imageLicense,
+          imageSourceUrl: t.imageSourceUrl,
+        });
+      }
+    }
+  }
+
+  return photos;
+}
+
+async function HeroSection() {
+  const photos = await fetchHeroPhotos();
+
+  return (
+    <section
+      className="relative flex flex-col justify-center overflow-hidden"
+      style={{ minHeight: 'calc(100dvh - 64px)' }}
+      aria-label="Hero — sentence builder"
+    >
+      {/* Background (photos or gradient) */}
+      <HeroBg photos={photos} />
+
+      {/* Content */}
+      <div className="relative z-20 max-w-5xl mx-auto w-full px-6 py-16 md:py-24">
+        <SentenceBuilder />
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 
 function getTrailsBySlug(slugs: string[]) {
   return slugs.flatMap((slug) => {
@@ -58,90 +228,9 @@ function getTrailsBySlug(slugs: string[]) {
   });
 }
 
-function HeroSection() {
-  return (
-    <section
-      className="relative min-h-screen flex flex-col items-center justify-center text-center px-4 py-24 overflow-hidden"
-      style={{
-        background: 'linear-gradient(135deg, #0d2419 0%, #1a4731 40%, #2d6a4f 70%, #1a3d2b 100%)',
-      }}
-    >
-      <div
-        className="absolute inset-0 opacity-10"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative z-10 max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-2 bg-forest-700/50 text-forest-300 text-sm font-medium px-4 py-1.5 rounded-full mb-6 border border-forest-600/40">
-          <Mountain className="w-4 h-4" aria-hidden="true" />
-          <span>{TRAIL_COUNT_BADGE} Real Trails &middot; Free &middot; Open Source</span>
-        </div>
-
-        <h1 className="font-display text-5xl sm:text-6xl md:text-7xl font-bold text-white leading-tight tracking-tight mb-6">
-          Discover India &amp; Nepal&apos;s
-          <span className="block text-forest-400"> Greatest Trails</span>
-        </h1>
-
-        <p className="text-lg sm:text-xl text-gray-300 max-w-2xl mx-auto mb-10 leading-relaxed">
-          Real routes, accurate data, free maps &mdash; from beginner walks to
-          expert expeditions across the Himalayas, Western Ghats, and beyond.
-        </p>
-
-        <form
-          action="/explore"
-          method="get"
-          className="flex items-center w-full max-w-xl mx-auto bg-white dark:bg-forest-800 rounded-xl shadow-lg overflow-hidden mb-8"
-          role="search"
-          aria-label="Search trails"
-        >
-          <span className="pl-4 text-gray-400" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </span>
-          <input
-            type="search"
-            name="q"
-            placeholder="Search trails, regions, difficulty..."
-            className="flex-1 px-3 py-4 text-gray-900 dark:text-white bg-transparent placeholder-gray-400 outline-none text-base"
-            aria-label="Search trails"
-          />
-          <button type="submit" className="bg-forest-600 hover:bg-forest-500 text-white font-semibold px-6 py-4 transition-colors h-full">
-            Search
-          </button>
-        </form>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link
-            href="/explore"
-            className="inline-flex items-center gap-2 bg-forest-500 hover:bg-forest-400 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors text-base shadow-lg"
-          >
-            <Footprints className="w-5 h-5" aria-hidden="true" />
-            Explore All Trails
-          </Link>
-          <Link
-            href="/explore?view=map"
-            className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-8 py-3.5 rounded-xl transition-colors text-base backdrop-blur-sm"
-          >
-            <Globe className="w-5 h-5" aria-hidden="true" />
-            View on Map
-          </Link>
-        </div>
-      </div>
-
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce opacity-60" aria-hidden="true">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <polyline points="19 12 12 19 5 12" />
-        </svg>
-      </div>
-    </section>
-  );
-}
+// ---------------------------------------------------------------------------
+// Home page sections
+// ---------------------------------------------------------------------------
 
 function HorizontalScrollSection({ title, subtitle, slugs, viewAllHref }: {
   title: string;
@@ -230,6 +319,15 @@ function RegionQuickLinks() {
             );
           })}
         </div>
+        <div className="text-center mt-8">
+          <Link
+            href="/explore?view=map"
+            className="inline-flex items-center gap-2 text-sm font-medium text-forest-600 dark:text-forest-400 hover:text-forest-700 dark:hover:text-forest-300 transition-colors"
+          >
+            <Globe className="w-4 h-4" aria-hidden="true" />
+            Explore on the map →
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -240,7 +338,7 @@ function AboutSection() {
     {
       icon: <Map className="w-10 h-10 text-forest-400" aria-hidden="true" />,
       title: 'Real Trail Data',
-      desc: 'Routes built from actual landmark waypoints \u2014 base villages, camps, passes, and summits \u2014 not generic lines on a map.',
+      desc: 'Routes built from actual landmark waypoints — base villages, camps, passes, and summits — not generic lines on a map.',
     },
     {
       icon: <Globe className="w-10 h-10 text-forest-400" aria-hidden="true" />,
@@ -273,30 +371,25 @@ function AboutSection() {
   );
 }
 
-function MiniMapPreview() {
-  return (
-    <section className="py-16 px-4 bg-white dark:bg-forest-900">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="font-display text-3xl font-bold text-forest-900 dark:text-white mb-2 text-center">All Trails on the Map</h2>
-        <p className="text-gray-500 dark:text-gray-400 text-center mb-8 text-sm">Click any pin to explore the trail</p>
-        <div className="rounded-2xl overflow-hidden shadow-xl border border-gray-200 dark:border-forest-800">
-          <TrailMap trails={trails} height="400px" showLayerSwitcher={false} className="w-full" />
-        </div>
-        <div className="text-center mt-6">
-          <Link href="/explore?view=map" className="inline-flex items-center gap-2 bg-forest-600 hover:bg-forest-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
-            <Globe className="w-5 h-5" aria-hidden="true" />
-            Open Full Map
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
+// ---------------------------------------------------------------------------
+// Home page
+// ---------------------------------------------------------------------------
 
-export default function HomePage() {
+export default async function HomePage() {
   return (
     <>
-      <HeroSection />
+      <Suspense fallback={
+        <div
+          className="relative flex flex-col justify-center overflow-hidden"
+          style={{
+            minHeight: 'calc(100dvh - 64px)',
+            background: 'linear-gradient(135deg, #0d2419 0%, #1a4731 40%, #2d6a4f 70%, #1a3d2b 100%)',
+          }}
+          aria-hidden="true"
+        />
+      }>
+        <HeroSection />
+      </Suspense>
       <Suspense fallback={<div className="py-16 px-4 bg-white dark:bg-forest-900" aria-hidden="true" />}>
         <BestMonthPicker />
       </Suspense>
@@ -315,7 +408,6 @@ export default function HomePage() {
       />
       <RegionQuickLinks />
       <AboutSection />
-      <MiniMapPreview />
     </>
   );
 }

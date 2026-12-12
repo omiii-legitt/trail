@@ -12,6 +12,7 @@ import { trails } from '../../../data/trails';
 import { createClient } from '@/lib/supabase/client';
 import type { Trail } from '@/types/trail';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
+import { usePathname } from 'next/navigation';
 
 // ─── Search modal ──────────────────────────────────────────────────────────
 const searchIndex = createSearchIndex(trails);
@@ -107,8 +108,11 @@ function SearchModal({ onClose }: { onClose: () => void }) {
 // ─── Navbar ────────────────────────────────────────────────────────────────
 export default function Navbar() {
   const { resolvedTheme, setTheme, theme } = useTheme();
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const [mounted, setMounted] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [user, setUser] = useState<SupabaseUser | null>(null);
@@ -134,9 +138,13 @@ export default function Navbar() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Scroll shadow
+  // Scroll shadow — also track "past hero" for transparent-over-hero home page
   useEffect(() => {
-    const handler = () => setScrolled(window.scrollY > 10);
+    const handler = () => {
+      setScrolled(window.scrollY > 10);
+      // Navbar becomes solid after scrolling past ~80px
+      setPastHero(window.scrollY > 80);
+    };
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
@@ -180,15 +188,21 @@ export default function Navbar() {
 
   return (
     <>
-      <header className={`sticky top-0 z-40 w-full transition-all duration-200 ${
-        scrolled
-          ? 'bg-[var(--card)]/90 backdrop-blur-md shadow-sm border-b border-[var(--border)]'
-          : 'bg-[var(--card)] border-b border-[var(--border)]'
+      <header className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+        isHome && !pastHero
+          ? 'bg-transparent border-b border-transparent'
+          : scrolled
+            ? 'bg-[var(--card)]/90 backdrop-blur-md shadow-sm border-b border-[var(--border)]'
+            : 'bg-[var(--card)] border-b border-[var(--border)]'
       }`}>
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between" aria-label="Main navigation">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 text-forest-700 dark:text-forest-400 hover:text-forest-600 dark:hover:text-forest-300 transition-colors" aria-label="Trail Explorer home">
+          <Link href="/" className={`flex items-center gap-2 transition-colors ${
+            isHome && !pastHero
+              ? 'text-white hover:text-gray-200'
+              : 'text-forest-700 dark:text-forest-400 hover:text-forest-600 dark:hover:text-forest-300'
+          }`} aria-label="Trail Explorer home">
             <Mountain className="w-6 h-6" aria-hidden="true" />
             <span className="font-display font-bold text-xl tracking-wide">Trail Explorer</span>
           </Link>
@@ -196,7 +210,11 @@ export default function Navbar() {
           {/* Desktop nav links */}
           <div className="hidden md:flex items-center gap-6">
             {navLinks.map(({ href, label }) => (
-              <Link key={href} href={href} className="text-sm font-medium text-[var(--muted)] hover:text-[var(--foreground)] transition-colors">
+              <Link key={href} href={href} className={`text-sm font-medium transition-colors ${
+                isHome && !pastHero
+                  ? 'text-white/90 hover:text-white'
+                  : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+              }`}>
                 {label}
               </Link>
             ))}
@@ -206,14 +224,22 @@ export default function Navbar() {
           <div className="flex items-center gap-1">
             {/* Search */}
             <button onClick={() => setSearchOpen(true)} aria-label="Open search"
-              className="p-2 rounded-lg text-[var(--muted)] hover:bg-[var(--sidebar)] hover:text-[var(--foreground)] transition-colors">
+              className={`p-2 rounded-lg transition-colors ${
+                isHome && !pastHero
+                  ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                  : 'text-[var(--muted)] hover:bg-[var(--sidebar)] hover:text-[var(--foreground)]'
+              }`}>
               <Search className="w-5 h-5" />
             </button>
 
             {/* Theme toggle — only render icon after mount to prevent hydration mismatch */}
             <button onClick={toggleTheme}
               aria-label={mounted && resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="p-2 rounded-lg text-[var(--muted)] hover:bg-[var(--sidebar)] hover:text-[var(--foreground)] transition-colors">
+              className={`p-2 rounded-lg transition-colors ${
+                isHome && !pastHero
+                  ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                  : 'text-[var(--muted)] hover:bg-[var(--sidebar)] hover:text-[var(--foreground)]'
+              }`}>
               {/* Fixed-size container prevents layout shift before mount */}
               <span className="block w-5 h-5">
                 {mounted && (resolvedTheme === 'dark'
@@ -256,7 +282,9 @@ export default function Navbar() {
                 </div>
               ) : (
                 <>
-                  <Link href="/login" className="text-sm font-medium text-[var(--muted)] hover:text-[var(--foreground)] px-3 py-1.5 transition-colors">
+                  <Link href="/login" className={`text-sm font-medium px-3 py-1.5 transition-colors ${
+                    isHome && !pastHero ? 'text-white/80 hover:text-white' : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                  }`}>
                     Sign In
                   </Link>
                   <Link href="/register" className="text-sm font-semibold bg-forest-600 hover:bg-forest-700 text-white px-4 py-1.5 rounded-lg transition-colors">
@@ -270,7 +298,11 @@ export default function Navbar() {
             <button onClick={() => setMenuOpen(o => !o)}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen} aria-controls="mobile-menu"
-              className="md:hidden p-2 rounded-lg text-[var(--muted)] hover:bg-[var(--sidebar)] transition-colors">
+              className={`md:hidden p-2 rounded-lg transition-colors ${
+                isHome && !pastHero
+                  ? 'text-white/80 hover:bg-white/10 hover:text-white'
+                  : 'text-[var(--muted)] hover:bg-[var(--sidebar)]'
+              }`}>
               {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>

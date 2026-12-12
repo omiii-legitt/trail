@@ -9,12 +9,13 @@ import type {
   MapSourceDataEvent,
   RasterSourceSpecification,
   StyleSpecification,
+  CircleLayerSpecification,
+  SymbolLayerSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { RotateCcw, LocateFixed, Maximize2, Mountain, Layers } from 'lucide-react';
 import type { Trail, Difficulty } from '@/types/trail';
 import { useToast } from '@/components/ui/Toast';
-import { computeDonutSegments } from '@/lib/clusterUtils';
 
 // ---------------------------------------------------------------------------
 // Worker URL — must be set once before any Map instance is created.
@@ -69,14 +70,88 @@ interface LayerState {
 }
 
 // ---------------------------------------------------------------------------
-// Shared constants
+// Cluster max zoom
 // ---------------------------------------------------------------------------
 const CLUSTER_MAX_ZOOM = 10;
 
 // ---------------------------------------------------------------------------
-// Mountain SVG glyph (12×12)
+// Native layer specs (pure functions — testable without a live Map)
 // ---------------------------------------------------------------------------
-const MOUNTAIN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2,10 L6,2 L10,10 Z" stroke="white" stroke-width="1.2" fill="none" stroke-linejoin="round"/></svg>`;
+
+/** Returns the circle layer spec for trail clusters. */
+export function buildClusterCircleLayerSpec(): CircleLayerSpecification {
+  return {
+    id: 'trails-cluster-circle',
+    type: 'circle',
+    source: 'trails-source',
+    filter: ['has', 'point_count'],
+    paint: {
+      'circle-color': '#166534',
+      'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 24],
+      'circle-stroke-width': 2,
+      'circle-stroke-color': '#ffffff',
+    },
+  } as CircleLayerSpecification;
+}
+
+/** Returns the symbol layer spec for cluster count labels. */
+export function buildClusterLabelLayerSpec(): SymbolLayerSpecification {
+  return {
+    id: 'trails-cluster-label',
+    type: 'symbol',
+    source: 'trails-source',
+    filter: ['has', 'point_count'],
+    layout: {
+      'text-field': '{point_count_abbreviated}',
+      'text-font': ['Noto Sans Bold'],
+      'text-size': 12,
+      'text-allow-overlap': true,
+    },
+    paint: {
+      'text-color': '#ffffff',
+      'text-halo-color': '#166534',
+      'text-halo-width': 1,
+    },
+  } as SymbolLayerSpecification;
+}
+
+/** Returns the circle layer spec for individual trail pins. */
+export function buildTrailLayerSpec(): CircleLayerSpecification {
+  return {
+    id: 'trails-pin',
+    type: 'circle',
+    source: 'trails-source',
+    filter: ['!', ['has', 'point_count']],
+    paint: {
+      'circle-color': [
+        'match', ['get', 'difficulty'],
+        'Easy', DIFFICULTY_COLORS.Easy,
+        'Moderate', DIFFICULTY_COLORS.Moderate,
+        'Hard', DIFFICULTY_COLORS.Hard,
+        'Expert', DIFFICULTY_COLORS.Expert,
+        '#166534',
+      ],
+      'circle-radius': [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false], 11,
+        ['case', ['boolean', ['feature-state', 'hover'], false], 9, 7],
+      ],
+      'circle-stroke-width': [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false], 3, 2,
+      ],
+      'circle-stroke-color': '#ffffff',
+    },
+  } as CircleLayerSpecification;
+}
+
+// ---------------------------------------------------------------------------
+// Reduced motion check
+// ---------------------------------------------------------------------------
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 // ---------------------------------------------------------------------------
 // Props
@@ -104,6 +179,7 @@ function trailsToGeoJSON(trails: Trail[]): GeoJSON.FeatureCollection {
     type: 'FeatureCollection',
     features: trails.map((t) => ({
       type: 'Feature',
+      id: t.slug, // numeric feature ID needed for feature-state
       geometry: {
         type: 'Point',
         coordinates: t.startCoords,
@@ -148,21 +224,6 @@ function waypointsGeoJSON(trail: Trail): GeoJSON.FeatureCollection {
 }
 
 // ---------------------------------------------------------------------------
-// Cluster size helper
-// ---------------------------------------------------------------------------
-function clusterDiameter(count: number): number {
-  return Math.min(56, Math.max(36, 32 + Math.log2(count + 1) * 4));
-}
-
-// ---------------------------------------------------------------------------
-// Reduced motion check
-// ---------------------------------------------------------------------------
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-// ---------------------------------------------------------------------------
 // MapSkeleton (exported for index.ts)
 // ---------------------------------------------------------------------------
 
@@ -202,15 +263,19 @@ export default function TrailMap({
   const accuracyLayerAddedRef = useRef(false);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
-  const clusterMarkersRef = useRef<globalThis.Map<string, maplibregl.Marker>>(new globalThis.Map());
-  const trailMarkersRef = useRef<globalThis.Map<string, maplibregl.Marker>>(new globalThis.Map());
-  const clusterTooltipRef = useRef<HTMLDivElement | null>(null);
-  const trailTooltipRef = useRef<HTMLDivElement | null>(null);
+
   // Track layersRef for use inside moveend callback (avoids stale closure)
   const layersRef = useRef<LayerState>({ base: 'openfreemap', waymarked: false, terrain: false });
-  // Refs for callbacks so marker event listeners never capture stale props
+  // Refs for callbacks so event listeners never capture stale props
   const onTrailHoverRef = useRef<((slug: string | null) => void) | undefined>(undefined);
   const onTrailSelectRef = useRef<((slug: string) => void) | undefined>(undefined);
+
+  // Track the currently hovered/selected feature IDs for feature-state cleanup
+  const hoveredFeatureIdRef = useRef<string | null>(null);
+  const selectedFeatureIdRef = useRef<string | null>(null);
+
+  // Whether interaction listeners have been added (add once, not per style.load)
+  const interactionsSetupRef = useRef(false);
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -226,7 +291,6 @@ export default function TrailMap({
     terrain: false,
   }));
   const [terrain3d, setTerrain3d] = useState(false);
-  const selectedPulseRef = useRef<maplibregl.Marker | null>(null);
   const loadFiredRef = useRef(false);
   const styleReadyRef = useRef(false);
   const styleQueue = useRef<Array<() => void>>([]);
@@ -236,7 +300,7 @@ export default function TrailMap({
     layersRef.current = layers;
   }, [layers]);
 
-  // Keep callback refs in sync so marker closures always call the latest function
+  // Keep callback refs in sync so event closures always call the latest function
   useEffect(() => {
     onTrailHoverRef.current = onTrailHover;
   }, [onTrailHover]);
@@ -263,588 +327,6 @@ export default function TrailMap({
       }
     }
   }, []);
-
-  // -------------------------------------------------------------------------
-  // Cleanup all HTML markers
-  // -------------------------------------------------------------------------
-
-  const clearClusterMarkers = useCallback(() => {
-    clusterMarkersRef.current.forEach((m: maplibregl.Marker) => m.remove());
-    clusterMarkersRef.current.clear();
-  }, []);
-
-  const clearTrailMarkers = useCallback(() => {
-    trailMarkersRef.current.forEach((m: maplibregl.Marker) => m.remove());
-    trailMarkersRef.current.clear();
-  }, []);
-
-  // -------------------------------------------------------------------------
-  // Create tooltip element (shared helper)
-  // -------------------------------------------------------------------------
-
-  const removeTooltips = useCallback(() => {
-    if (clusterTooltipRef.current) {
-      clusterTooltipRef.current.remove();
-      clusterTooltipRef.current = null;
-    }
-    if (trailTooltipRef.current) {
-      trailTooltipRef.current.remove();
-      trailTooltipRef.current = null;
-    }
-  }, []);
-
-  // -------------------------------------------------------------------------
-  // Build a single cluster HTML marker element
-  // -------------------------------------------------------------------------
-
-  const buildClusterElement = useCallback(
-    (
-      count: number,
-      easyCnt: number,
-      moderateCnt: number,
-      hardCnt: number,
-      expertCnt: number,
-      isSatellite: boolean
-    ): HTMLElement => {
-      const diameter = clusterDiameter(count);
-      const radius = (diameter - 8) / 2; // inner radius for donut
-      const strokeWidth = 4;
-      const svgSize = diameter;
-      const circumference = 2 * Math.PI * radius;
-
-      const counts = {
-        easy: easyCnt,
-        moderate: moderateCnt,
-        hard: hardCnt,
-        expert: expertCnt,
-      };
-
-      const segments = computeDonutSegments(counts, radius, strokeWidth);
-
-      const wrapper = document.createElement('div');
-      wrapper.style.cssText = `
-        width: ${diameter}px;
-        height: ${diameter}px;
-        position: relative;
-        cursor: pointer;
-        box-shadow: 0 0 8px 2px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.22);
-        border-radius: 50%;
-        outline: none;
-        transition: transform 0.18s ease;
-      `;
-      wrapper.setAttribute('tabIndex', '0');
-      wrapper.setAttribute('role', 'button');
-      wrapper.setAttribute('aria-label', `${count} trails, click to zoom in`);
-
-      // Hover scale
-      wrapper.addEventListener('mouseenter', () => {
-        wrapper.style.transform = 'scale(1.12)';
-      });
-      wrapper.addEventListener('mouseleave', () => {
-        wrapper.style.transform = 'scale(1)';
-      });
-
-      // Build SVG donut
-      const svgNS = 'http://www.w3.org/2000/svg';
-      const svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('width', String(svgSize));
-      svg.setAttribute('height', String(svgSize));
-      svg.setAttribute('viewBox', `0 0 ${svgSize} ${svgSize}`);
-      svg.style.cssText = 'position: absolute; inset: 0;';
-
-      const cx = svgSize / 2;
-      const cy = svgSize / 2;
-
-      // Dark inner fill circle
-      const bgCircle = document.createElementNS(svgNS, 'circle');
-      bgCircle.setAttribute('cx', String(cx));
-      bgCircle.setAttribute('cy', String(cy));
-      bgCircle.setAttribute('r', String(radius));
-      bgCircle.setAttribute('fill', '#1a1a2e');
-      svg.appendChild(bgCircle);
-
-      // White ring for satellite visibility
-      if (isSatellite) {
-        const whiteRing = document.createElementNS(svgNS, 'circle');
-        whiteRing.setAttribute('cx', String(cx));
-        whiteRing.setAttribute('cy', String(cy));
-        whiteRing.setAttribute('r', String(radius + strokeWidth / 2 + 1));
-        whiteRing.setAttribute('fill', 'none');
-        whiteRing.setAttribute('stroke', 'white');
-        whiteRing.setAttribute('stroke-width', '2');
-        svg.appendChild(whiteRing);
-      }
-
-      // Track segments to rotate from top (12 o'clock) instead of right
-      svg.style.transform = 'rotate(-90deg)';
-
-      // Donut segments
-      for (const seg of segments) {
-        const circle = document.createElementNS(svgNS, 'circle');
-        circle.setAttribute('cx', String(cx));
-        circle.setAttribute('cy', String(cy));
-        circle.setAttribute('r', String(radius));
-        circle.setAttribute('fill', 'none');
-        circle.setAttribute('stroke', seg.color);
-        circle.setAttribute('stroke-width', String(strokeWidth));
-        circle.setAttribute('stroke-dasharray', seg.strokeDasharray);
-        circle.setAttribute('stroke-dashoffset', String(seg.strokeDashoffset));
-        svg.appendChild(circle);
-      }
-
-      // Track full circumference grey background
-      const trackCircle = document.createElementNS(svgNS, 'circle');
-      trackCircle.setAttribute('cx', String(cx));
-      trackCircle.setAttribute('cy', String(cy));
-      trackCircle.setAttribute('r', String(radius));
-      trackCircle.setAttribute('fill', 'none');
-      trackCircle.setAttribute('stroke', '#374151');
-      trackCircle.setAttribute('stroke-width', String(strokeWidth));
-      trackCircle.setAttribute('stroke-dasharray', `0 ${circumference}`);
-      svg.insertBefore(trackCircle, bgCircle.nextSibling);
-
-      wrapper.appendChild(svg);
-
-      // Center content (counter-rotate since SVG is rotated -90deg)
-      const center = document.createElement('div');
-      center.style.cssText = `
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 1px;
-        pointer-events: none;
-        transform: rotate(90deg);
-      `;
-
-      if (count >= 10) {
-        const mountainEl = document.createElement('div');
-        mountainEl.innerHTML = MOUNTAIN_SVG;
-        mountainEl.style.cssText = 'display: flex; align-items: center; justify-content: center; line-height: 1;';
-        center.appendChild(mountainEl);
-      }
-
-      const countEl = document.createElement('span');
-      countEl.textContent = String(count);
-      countEl.style.cssText = `
-        color: white;
-        font-weight: 700;
-        font-size: ${diameter < 44 ? '11px' : '13px'};
-        line-height: 1;
-        font-family: system-ui, -apple-system, sans-serif;
-      `;
-      center.appendChild(countEl);
-
-      wrapper.appendChild(center);
-
-      // Entrance animation
-      if (!prefersReducedMotion()) {
-        wrapper.style.opacity = '0';
-        wrapper.style.transform = 'scale(0.5)';
-        requestAnimationFrame(() => {
-          wrapper.style.transition = 'opacity 200ms ease, transform 200ms ease';
-          wrapper.style.opacity = '1';
-          wrapper.style.transform = 'scale(1)';
-          // After animation, switch to hover-only transition
-          setTimeout(() => {
-            wrapper.style.transition = 'transform 0.18s ease';
-          }, 220);
-        });
-      }
-
-      return wrapper;
-    },
-    []
-  );
-
-  // -------------------------------------------------------------------------
-  // Build a single trail HTML marker element
-  // -------------------------------------------------------------------------
-
-  const buildTrailElement = useCallback(
-    (
-      trail: Trail,
-      isSatellite: boolean,
-      isSelected: boolean
-    ): HTMLElement => {
-      const color = DIFFICULTY_COLORS[trail.difficulty];
-      const borderWidth = isSatellite ? '3px' : '2px';
-
-      const outer = document.createElement('div');
-      outer.style.cssText = `
-        width: 28px;
-        height: 28px;
-        border-radius: 50% 50% 50% 0;
-        transform: rotate(-45deg);
-        background-color: ${color};
-        border: ${borderWidth} solid white;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        outline: none;
-        transition: transform 0.18s ease, filter 0.18s ease;
-        position: relative;
-      `;
-      outer.setAttribute('tabIndex', '0');
-      outer.setAttribute('role', 'button');
-      outer.setAttribute('aria-label', `${trail.name} trail, ${trail.difficulty}`);
-
-      // Inner content counter-rotated
-      const inner = document.createElement('div');
-      inner.style.cssText = `
-        transform: rotate(45deg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        pointer-events: none;
-      `;
-      inner.innerHTML = MOUNTAIN_SVG;
-      outer.appendChild(inner);
-
-      // Hover lift
-      outer.addEventListener('mouseenter', () => {
-        outer.style.transform = 'rotate(-45deg) translateY(-3px)';
-      });
-      outer.addEventListener('mouseleave', () => {
-        outer.style.transform = isSelected ? 'rotate(-45deg) scale(1.1)' : 'rotate(-45deg)';
-      });
-
-      if (isSelected) {
-        outer.style.transform = 'rotate(-45deg) scale(1.1)';
-        // Pulsing ring via box-shadow animation
-        if (!prefersReducedMotion()) {
-          outer.style.animation = 'trail-pulse-ring 1.5s ease-out infinite';
-        }
-      }
-
-      return outer;
-    },
-    []
-  );
-
-  // -------------------------------------------------------------------------
-  // Show cluster tooltip
-  // -------------------------------------------------------------------------
-
-  const showClusterTooltip = useCallback(
-    async (
-      map: Map,
-      element: HTMLElement,
-      count: number,
-      clusterId: number,
-      regions: string[],
-      easyCnt: number,
-      moderateCnt: number,
-      hardCnt: number,
-      expertCnt: number
-    ) => {
-      removeTooltips();
-
-      const tooltip = document.createElement('div');
-      tooltip.style.cssText = `
-        position: absolute;
-        bottom: calc(100% + 8px);
-        left: 50%;
-        transform: translateX(-50%);
-        background: #1a1a2e;
-        color: white;
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-size: 12px;
-        white-space: nowrap;
-        pointer-events: none;
-        z-index: 1000;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        border: 1px solid rgba(255,255,255,0.1);
-        min-width: 140px;
-      `;
-
-      const lines: string[] = [];
-      lines.push(`<div style="font-weight:700;font-size:13px;margin-bottom:4px">${count} trails</div>`);
-
-      if (regions.length > 0) {
-        const topRegions = regions.slice(0, 3).join(', ');
-        lines.push(`<div style="color:#9ca3af;margin-bottom:4px">${topRegions}</div>`);
-      }
-
-      const breakdown: string[] = [];
-      if (easyCnt > 0) breakdown.push(`<span style="color:#22c55e">Easy: ${easyCnt}</span>`);
-      if (moderateCnt > 0) breakdown.push(`<span style="color:#f59e0b">Moderate: ${moderateCnt}</span>`);
-      if (hardCnt > 0) breakdown.push(`<span style="color:#f97316">Hard: ${hardCnt}</span>`);
-      if (expertCnt > 0) breakdown.push(`<span style="color:#ef4444">Expert: ${expertCnt}</span>`);
-      if (breakdown.length > 0) {
-        lines.push(`<div style="display:flex;flex-wrap:wrap;gap:4px">${breakdown.join('')}</div>`);
-      }
-
-      tooltip.innerHTML = lines.join('');
-      element.style.position = 'relative';
-      element.appendChild(tooltip);
-      clusterTooltipRef.current = tooltip;
-    },
-    [removeTooltips]
-  );
-
-  // -------------------------------------------------------------------------
-  // Show trail tooltip
-  // -------------------------------------------------------------------------
-
-  const showTrailTooltip = useCallback(
-    (element: HTMLElement, trail: Trail) => {
-      removeTooltips();
-
-      const tooltip = document.createElement('div');
-      tooltip.style.cssText = `
-        position: absolute;
-        bottom: calc(100% + 8px);
-        left: 50%;
-        transform: translateX(-50%);
-        background: #1a1a2e;
-        color: white;
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-size: 12px;
-        white-space: nowrap;
-        pointer-events: none;
-        z-index: 1000;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        border: 1px solid rgba(255,255,255,0.1);
-        min-width: 130px;
-      `;
-
-      const diffColor = DIFFICULTY_COLORS[trail.difficulty] ?? '#9ca3af';
-      tooltip.innerHTML = `
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px">${trail.name}</div>
-        <div style="color:${diffColor};margin-bottom:2px">${trail.difficulty}</div>
-        <div style="color:#9ca3af">${trail.distanceKm} km · ${trail.durationDays}d</div>
-      `;
-
-      element.style.position = 'relative';
-      element.appendChild(tooltip);
-      trailTooltipRef.current = tooltip;
-    },
-    [removeTooltips]
-  );
-
-  // -------------------------------------------------------------------------
-  // Render HTML markers from visible features
-  // -------------------------------------------------------------------------
-
-  const renderMarkersRef = useRef<(() => void) | null>(null);
-
-  const renderMarkers = useCallback(
-    (map: Map) => {
-      if (!map.isStyleLoaded()) return;
-
-      const source = map.getSource('trails-source') as GeoJSONSource | undefined;
-      if (!source) return;
-
-      const isSatellite = layersRef.current.base === 'esri-satellite';
-
-      // Query visible features
-      const features = map.queryRenderedFeatures(undefined as unknown as maplibregl.PointLike, {
-        layers: ['trails-cluster-hidden', 'trails-pin-hidden'],
-      });
-
-      // Collect current cluster IDs and trail slugs visible
-      const visibleClusterIds = new Set<string>();
-      const visibleTrailSlugs = new Set<string>();
-
-      const newClusterFeatures: Array<{
-        id: string;
-        clusterId: number;
-        center: [number, number];
-        count: number;
-        easy: number;
-        moderate: number;
-        hard: number;
-        expert: number;
-      }> = [];
-
-      const newTrailFeatures: Array<{
-        slug: string;
-        trail: Trail;
-        center: [number, number];
-      }> = [];
-
-      for (const feature of features) {
-        if (!feature.properties) continue;
-        if (feature.properties['cluster']) {
-          // cluster
-          const clusterId = feature.properties['cluster_id'] as number;
-          const count = feature.properties['point_count'] as number;
-          const id = `cluster-${clusterId}`;
-          visibleClusterIds.add(id);
-          if (!clusterMarkersRef.current.has(id)) {
-            const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-            newClusterFeatures.push({
-              id,
-              clusterId,
-              center: coords,
-              count,
-              easy: (feature.properties['easy_count'] as number) || 0,
-              moderate: (feature.properties['moderate_count'] as number) || 0,
-              hard: (feature.properties['hard_count'] as number) || 0,
-              expert: (feature.properties['expert_count'] as number) || 0,
-            });
-          }
-        } else {
-          // single trail
-          const slug = feature.properties['slug'] as string;
-          if (!slug) continue;
-          visibleTrailSlugs.add(slug);
-          if (!trailMarkersRef.current.has(slug)) {
-            const trail = trails.find((t) => t.slug === slug);
-            if (!trail) continue;
-            const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-            newTrailFeatures.push({ slug, trail, center: coords });
-          }
-        }
-      }
-
-      // Remove stale cluster markers
-      clusterMarkersRef.current.forEach((marker: maplibregl.Marker, id: string) => {
-        if (!visibleClusterIds.has(id)) {
-          marker.remove();
-          clusterMarkersRef.current.delete(id);
-        }
-      });
-
-      // Remove stale trail markers
-      trailMarkersRef.current.forEach((marker: maplibregl.Marker, slug: string) => {
-        if (!visibleTrailSlugs.has(slug)) {
-          marker.remove();
-          trailMarkersRef.current.delete(slug);
-        }
-      });
-
-      // Add new cluster markers
-      for (const cf of newClusterFeatures) {
-        const el = buildClusterElement(cf.count, cf.easy, cf.moderate, cf.hard, cf.expert, isSatellite);
-
-        // Hover: show tooltip
-        el.addEventListener('mouseenter', () => {
-          const src = map.getSource('trails-source') as GeoJSONSource;
-          src.getClusterLeaves(cf.clusterId, 500, 0).then((leaves) => {
-            const regions = Array.from(
-              new Set(leaves.map((l) => l.properties?.region as string).filter(Boolean))
-            );
-            showClusterTooltip(map, el, cf.count, cf.clusterId, regions, cf.easy, cf.moderate, cf.hard, cf.expert);
-          }).catch(() => {});
-        });
-
-        el.addEventListener('mouseleave', () => {
-          removeTooltips();
-        });
-
-        // Click: zoom in or show list
-        const handleClusterClick = () => {
-          const src = map.getSource('trails-source') as GeoJSONSource;
-          src.getClusterExpansionZoom(cf.clusterId).then((zoom) => {
-            if ((zoom ?? 0) >= CLUSTER_MAX_ZOOM) {
-              // Show list of trails
-              src.getClusterLeaves(cf.clusterId, 20, 0).then((leaves) => {
-                removeTooltips();
-                const listEl = document.createElement('div');
-                listEl.style.cssText = `
-                  position: absolute;
-                  bottom: calc(100% + 8px);
-                  left: 50%;
-                  transform: translateX(-50%);
-                  background: #1a1a2e;
-                  color: white;
-                  border-radius: 8px;
-                  padding: 8px 12px;
-                  font-size: 12px;
-                  pointer-events: none;
-                  z-index: 1000;
-                  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-                  border: 1px solid rgba(255,255,255,0.1);
-                  max-width: 200px;
-                `;
-                listEl.innerHTML = leaves
-                  .map((l) => `<div style="margin-bottom:2px">${l.properties?.name ?? 'Unknown'}</div>`)
-                  .join('');
-                el.style.position = 'relative';
-                el.appendChild(listEl);
-                clusterTooltipRef.current = listEl;
-              }).catch(() => {});
-            } else {
-              map.easeTo({ center: cf.center, zoom: zoom ?? map.getZoom() + 2, duration: 700 });
-            }
-          }).catch(() => {});
-        };
-
-        el.addEventListener('click', handleClusterClick);
-        el.addEventListener('keydown', (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handleClusterClick();
-          }
-        });
-
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat(cf.center)
-          .addTo(map);
-        clusterMarkersRef.current.set(cf.id, marker);
-      }
-
-      // Add new trail markers
-      for (const tf of newTrailFeatures) {
-        const isSelected = tf.slug === selectedTrailSlug;
-        const el = buildTrailElement(tf.trail, isSatellite, isSelected);
-
-        // Hover: show tooltip and notify parent
-        el.addEventListener('mouseenter', () => {
-          showTrailTooltip(el, tf.trail);
-          onTrailHoverRef.current?.(tf.slug);
-        });
-
-        el.addEventListener('mouseleave', () => {
-          removeTooltips();
-          onTrailHoverRef.current?.(null);
-        });
-
-        // Click: select and fly
-        const handleTrailClick = () => {
-          onTrailSelectRef.current?.(tf.slug);
-          map.flyTo({ center: tf.center, zoom: 12, duration: 700 });
-        };
-
-        el.addEventListener('click', handleTrailClick);
-        el.addEventListener('keydown', (e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handleTrailClick();
-          }
-        });
-
-        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
-          .setLngLat(tf.center)
-          .addTo(map);
-        trailMarkersRef.current.set(tf.slug, marker);
-      }
-    },
-    [
-      trails,
-      selectedTrailSlug,
-      buildClusterElement,
-      buildTrailElement,
-      showClusterTooltip,
-      showTrailTooltip,
-      removeTooltips,
-    ]
-  );
-
-  // Keep a ref so we can re-call without stale closure
-  useEffect(() => {
-    renderMarkersRef.current = () => {
-      if (mapRef.current) renderMarkers(mapRef.current);
-    };
-  }, [renderMarkers]);
 
   // -------------------------------------------------------------------------
   // Layer management helpers
@@ -1036,7 +518,111 @@ export default function TrailMap({
   );
 
   // -------------------------------------------------------------------------
-  // Trail source setup (GeoJSON with cluster properties, hidden marker layers)
+  // Setup interaction listeners (called once after layers are first created)
+  // -------------------------------------------------------------------------
+
+  const setupInteractions = useCallback((map: Map) => {
+    if (interactionsSetupRef.current) return;
+    interactionsSetupRef.current = true;
+
+    // Hover on individual trail pins
+    map.on('mouseenter', 'trails-pin', (e) => {
+      map.getCanvas().style.cursor = 'pointer';
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const featureId = feature.properties?.slug as string | undefined;
+      if (!featureId) return;
+
+      // Clear previous hover
+      if (hoveredFeatureIdRef.current && hoveredFeatureIdRef.current !== featureId) {
+        map.setFeatureState(
+          { source: 'trails-source', id: hoveredFeatureIdRef.current },
+          { hover: false }
+        );
+      }
+      hoveredFeatureIdRef.current = featureId;
+      map.setFeatureState(
+        { source: 'trails-source', id: featureId },
+        { hover: true }
+      );
+      onTrailHoverRef.current?.(featureId);
+    });
+
+    map.on('mouseleave', 'trails-pin', () => {
+      map.getCanvas().style.cursor = '';
+      if (hoveredFeatureIdRef.current) {
+        map.setFeatureState(
+          { source: 'trails-source', id: hoveredFeatureIdRef.current },
+          { hover: false }
+        );
+        hoveredFeatureIdRef.current = null;
+      }
+      onTrailHoverRef.current?.(null);
+    });
+
+    // Hover on cluster circles
+    map.on('mouseenter', 'trails-cluster-circle', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'trails-cluster-circle', () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    // Click on cluster: zoom to expansion zoom
+    map.on('click', 'trails-cluster-circle', (e) => {
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const clusterId = feature.properties?.cluster_id as number;
+      const source = map.getSource('trails-source') as GeoJSONSource;
+      source.getClusterExpansionZoom(clusterId).then((zoom) => {
+        const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
+        map.easeTo({ center: coords, zoom: zoom ?? map.getZoom() + 2, duration: 600 });
+      }).catch(() => {});
+    });
+
+    // Click on individual trail pin
+    map.on('click', 'trails-pin', (e) => {
+      const feature = e.features?.[0];
+      if (!feature) return;
+      const slug = feature.properties?.slug as string | undefined;
+      if (!slug) return;
+      const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
+
+      // Update selected feature-state
+      if (selectedFeatureIdRef.current) {
+        map.setFeatureState(
+          { source: 'trails-source', id: selectedFeatureIdRef.current },
+          { selected: false }
+        );
+      }
+      selectedFeatureIdRef.current = slug;
+      map.setFeatureState(
+        { source: 'trails-source', id: slug },
+        { selected: true }
+      );
+
+      onTrailSelectRef.current?.(slug);
+      map.flyTo({ center: coords, zoom: 12, duration: prefersReducedMotion() ? 0 : 700 });
+    });
+
+    // Sanity-check: log first cluster coordinates on idle
+    map.once('idle', () => {
+      const clusters = map.querySourceFeatures('trails-source', {
+        filter: ['has', 'point_count'],
+      });
+      if (clusters.length > 0) {
+        const first = clusters[0];
+        const coords = (first.geometry as GeoJSON.Point).coordinates;
+        console.log(
+          '[TrailMap] First cluster at:', coords,
+          '(Kedarkantha expected near [78.5, 31.0])'
+        );
+      }
+    });
+  }, []);
+
+  // -------------------------------------------------------------------------
+  // Trail source + native layers
   // -------------------------------------------------------------------------
 
   const setupTrailLayers = useCallback(
@@ -1044,11 +630,9 @@ export default function TrailMap({
       if (!map.isStyleLoaded()) return;
       const geojson = trailsToGeoJSON(trails);
 
-      // Idempotent: update data if source exists
+      // Idempotent: update data if source already exists
       if (map.getSource('trails-source')) {
         (map.getSource('trails-source') as GeoJSONSource).setData(geojson);
-        // Re-render markers after data settles
-        map.once('idle', () => renderMarkersRef.current?.());
         return;
       }
 
@@ -1064,39 +648,29 @@ export default function TrailMap({
           hard_count: ['+', ['case', ['==', ['get', 'difficulty'], 'Hard'], 1, 0]],
           expert_count: ['+', ['case', ['==', ['get', 'difficulty'], 'Expert'], 1, 0]],
         },
+        // Promote slug to feature id so setFeatureState works
+        promoteId: 'slug',
       });
 
-      // Hidden layers for queryRenderedFeatures to work
-      if (!map.getLayer('trails-cluster-hidden')) {
-        map.addLayer({
-          id: 'trails-cluster-hidden',
-          type: 'circle',
-          source: 'trails-source',
-          filter: ['has', 'point_count'],
-          paint: {
-            'circle-radius': 0,
-            'circle-opacity': 0,
-          },
-        });
+      // Layer 1: cluster circles
+      if (!map.getLayer('trails-cluster-circle')) {
+        map.addLayer(buildClusterCircleLayerSpec());
       }
 
-      if (!map.getLayer('trails-pin-hidden')) {
-        map.addLayer({
-          id: 'trails-pin-hidden',
-          type: 'circle',
-          source: 'trails-source',
-          filter: ['!', ['has', 'point_count']],
-          paint: {
-            'circle-radius': 0,
-            'circle-opacity': 0,
-          },
-        });
+      // Layer 2: cluster count labels
+      if (!map.getLayer('trails-cluster-label')) {
+        map.addLayer(buildClusterLabelLayerSpec());
       }
 
-      // Render HTML markers once layers and tiles are ready
-      map.once('idle', () => renderMarkersRef.current?.());
+      // Layer 3: individual trail pins
+      if (!map.getLayer('trails-pin')) {
+        map.addLayer(buildTrailLayerSpec());
+      }
+
+      // Set up interactions once (not per style reload)
+      setupInteractions(map);
     },
-    [trails]
+    [trails, setupInteractions]
   );
 
   const setupSelectedRoute = useCallback(
@@ -1249,21 +823,14 @@ export default function TrailMap({
 
       setupTrailLayers(map);
       setupSelectedRoute(map, selectedTrailSlug);
-
-      // moveend: re-render HTML markers
-      map.on('moveend', () => {
-        renderMarkersRef.current?.();
-      });
     };
 
     const onStyleLoad = () => {
       if (!map.isStyleLoaded()) return;
       styleReadyRef.current = true;
 
-      // Clear HTML markers on style change — they'll be re-created
-      clearClusterMarkers();
-      clearTrailMarkers();
-      removeTooltips();
+      // Reset interactions flag so they can be re-registered after style change
+      interactionsSetupRef.current = false;
 
       const queued = styleQueue.current.splice(0);
       queued.forEach((fn) => {
@@ -1309,14 +876,10 @@ export default function TrailMap({
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
       if (popupRef.current) popupRef.current.remove();
       if (userMarkerRef.current) userMarkerRef.current.remove();
-      if (selectedPulseRef.current) selectedPulseRef.current.remove();
       if (resizeObserverRef.current) {
         resizeObserverRef.current.disconnect();
         resizeObserverRef.current = null;
       }
-      clearClusterMarkers();
-      clearTrailMarkers();
-      removeTooltips();
       map.off('load', onLoad);
       map.off('style.load', onStyleLoad);
       map.remove();
@@ -1325,6 +888,7 @@ export default function TrailMap({
       styleReadyRef.current = false;
       styleQueue.current = [];
       accuracyLayerAddedRef.current = false;
+      interactionsSetupRef.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mountKey]);
@@ -1337,39 +901,48 @@ export default function TrailMap({
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
     whenStyleReady(map, () => {
-      clearClusterMarkers();
-      clearTrailMarkers();
       setupTrailLayers(map);
     });
-    if (fitBoundsOnTrailsChange && trails.length > 0) fitToTrails(map);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trails, mapLoaded, fitBoundsOnTrailsChange, setupTrailLayers, whenStyleReady, clearClusterMarkers, clearTrailMarkers]);
+    if (fitBoundsOnTrailsChange && trails.length > 0) {
+      const lngs = trails.map((t) => t.startCoords[0]);
+      const lats = trails.map((t) => t.startCoords[1]);
+      map.fitBounds(
+        [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+        { padding: 60 }
+      );
+    }
+  }, [trails, mapLoaded, fitBoundsOnTrailsChange, setupTrailLayers, whenStyleReady]);
 
+  // Selected trail: update route and feature-state
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
     const slug = selectedTrailSlug;
     whenStyleReady(map, () => {
       setupSelectedRoute(map, slug);
-      selectedPulseRef.current?.remove();
-      selectedPulseRef.current = null;
-      if (slug) {
-        const trail = trails.find((t) => t.slug === slug);
-        if (trail) {
-          const el = document.createElement('div');
-          el.className = 'trail-pulse-marker';
-          const dot = document.createElement('span');
-          el.appendChild(dot);
-          selectedPulseRef.current = new maplibregl.Marker({ element: el })
-            .setLngLat(trail.startCoords as [number, number])
-            .addTo(map);
-        }
+
+      // Update feature-state for the selected trail
+      if (selectedFeatureIdRef.current && selectedFeatureIdRef.current !== slug) {
+        try {
+          map.setFeatureState(
+            { source: 'trails-source', id: selectedFeatureIdRef.current },
+            { selected: false }
+          );
+        } catch { /* safe — source may not exist yet */ }
       }
-      // Update trail markers to reflect selection state
-      clearTrailMarkers();
-      map.once('idle', () => renderMarkersRef.current?.());
+      if (slug) {
+        try {
+          map.setFeatureState(
+            { source: 'trails-source', id: slug },
+            { selected: true }
+          );
+        } catch { /* safe */ }
+        selectedFeatureIdRef.current = slug;
+      } else {
+        selectedFeatureIdRef.current = null;
+      }
     });
-  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, trails, whenStyleReady, clearTrailMarkers]);
+  }, [selectedTrailSlug, mapLoaded, setupSelectedRoute, whenStyleReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1378,13 +951,11 @@ export default function TrailMap({
       window.localStorage.setItem('trailmap-base-layer', layers.base);
     }
     whenStyleReady(map, () => {
-      clearClusterMarkers();
-      clearTrailMarkers();
       switchBaseLayer(map, layers.base);
       if (layers.waymarked) addWaymarked(map); else removeWaymarked(map);
       if (layers.terrain) addTerrain(map); else removeTerrain(map);
     });
-  }, [layers, mapLoaded, whenStyleReady, switchBaseLayer, addWaymarked, removeWaymarked, addTerrain, removeTerrain, clearClusterMarkers, clearTrailMarkers]);
+  }, [layers, mapLoaded, whenStyleReady, switchBaseLayer, addWaymarked, removeWaymarked, addTerrain, removeTerrain]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -1398,37 +969,34 @@ export default function TrailMap({
     });
   }, [terrain3d, mapLoaded, whenStyleReady]);
 
-  // Hover sync: highlight the matching trail marker when hoveredTrailSlug changes
+  // Hover sync: set feature-state for the hovered trail from the list panel
   useEffect(() => {
-    if (!mapLoaded) return;
-    trailMarkersRef.current.forEach((marker: maplibregl.Marker, slug: string) => {
-      const el = marker.getElement();
-      if (slug === hoveredTrailSlug) {
-        el.style.transform = 'rotate(-45deg) scale(1.1)';
-        el.style.filter = 'brightness(1.2)';
-      } else {
-        el.style.transform = slug === selectedTrailSlug ? 'rotate(-45deg) scale(1.1)' : 'rotate(-45deg)';
-        el.style.filter = '';
-      }
-    });
-  }, [hoveredTrailSlug, selectedTrailSlug, mapLoaded]);
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    // Clear previous list hover
+    if (hoveredFeatureIdRef.current) {
+      try {
+        map.setFeatureState(
+          { source: 'trails-source', id: hoveredFeatureIdRef.current },
+          { hover: false }
+        );
+      } catch { /* safe */ }
+      hoveredFeatureIdRef.current = null;
+    }
+    if (hoveredTrailSlug) {
+      try {
+        map.setFeatureState(
+          { source: 'trails-source', id: hoveredTrailSlug },
+          { hover: true }
+        );
+        hoveredFeatureIdRef.current = hoveredTrailSlug;
+      } catch { /* safe */ }
+    }
+  }, [hoveredTrailSlug, mapLoaded]);
 
   // -------------------------------------------------------------------------
   // Control handlers
   // -------------------------------------------------------------------------
-
-  function fitToTrails(map: Map) {
-    if (trails.length === 0) return;
-    const lngs = trails.map((t) => t.startCoords[0]);
-    const lats = trails.map((t) => t.startCoords[1]);
-    map.fitBounds(
-      [
-        [Math.min(...lngs), Math.min(...lats)],
-        [Math.max(...lngs), Math.max(...lats)],
-      ],
-      { padding: 60 }
-    );
-  }
 
   const handleResetView = () => {
     mapRef.current?.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM });
@@ -1504,8 +1072,13 @@ export default function TrailMap({
 
   const handleFitToTrails = () => {
     const map = mapRef.current;
-    if (!map) return;
-    fitToTrails(map);
+    if (!map || trails.length === 0) return;
+    const lngs = trails.map((t) => t.startCoords[0]);
+    const lats = trails.map((t) => t.startCoords[1]);
+    map.fitBounds(
+      [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+      { padding: 60 }
+    );
   };
 
   const handleTerrain3dToggle = () => {
@@ -1528,6 +1101,22 @@ export default function TrailMap({
     },
     { Easy: 0, Moderate: 0, Hard: 0, Expert: 0 }
   );
+
+  // -------------------------------------------------------------------------
+  // Control button definitions (computed before render, not inside JSX)
+  // -------------------------------------------------------------------------
+
+  const controlButtons = [
+    { icon: <RotateCcw className="w-4 h-4" />, label: 'Reset to India-Nepal view', onClick: handleResetView, active: false },
+    { icon: <LocateFixed className="w-4 h-4" />, label: 'Zoom to my location', onClick: handleNearMe, active: false },
+    { icon: <Maximize2 className="w-4 h-4" />, label: 'Fit all visible trails', onClick: handleFitToTrails, active: false },
+    {
+      icon: <Mountain className="w-4 h-4" />,
+      label: terrain3d ? 'Disable 3D terrain' : 'Enable 3D terrain',
+      onClick: handleTerrain3dToggle,
+      active: terrain3d,
+    },
+  ];
 
   // -------------------------------------------------------------------------
   // Render
@@ -1582,15 +1171,20 @@ export default function TrailMap({
         aria-label="Trail map"
       />
 
-      {/* Global styles for marker animations */}
+      {/* Global styles for selected trail pulse marker */}
       <style>{`
-        @keyframes trail-pulse-ring {
-          0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.6); }
-          70% { box-shadow: 0 0 0 10px rgba(255,255,255,0); }
-          100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+        .trail-pulse-marker {
+          width: 20px;
+          height: 20px;
+          position: relative;
+          pointer-events: none;
         }
         @media (prefers-reduced-motion: reduce) {
-          [style*="trail-pulse-ring"] { animation: none !important; }
+          .trail-pulse-marker::before,
+          .trail-pulse-marker::after {
+            animation: none;
+            opacity: 0.3;
+          }
         }
       `}</style>
 
@@ -1598,17 +1192,9 @@ export default function TrailMap({
         <>
           {/* Custom controls – top-left */}
           <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
-            {[
-              { icon: <RotateCcw className="w-4 h-4" />, label: 'Reset to India-Nepal view', onClick: handleResetView },
-              { icon: <LocateFixed className="w-4 h-4" />, label: 'Zoom to my location', onClick: handleNearMe },
-              { icon: <Maximize2 className="w-4 h-4" />, label: 'Fit all visible trails', onClick: handleFitToTrails },
-              {
-                icon: <Mountain className="w-4 h-4" />,
-                label: terrain3d ? 'Disable 3D terrain' : 'Enable 3D terrain',
-                onClick: handleTerrain3dToggle,
-                active: terrain3d,
-              },
-            ].map(({ icon, label, onClick, active }) => (
+            {/* Event handlers in controlButtons reference mapRef for map operations — this is intentional */}
+            {/* eslint-disable-next-line react-hooks/refs */}
+            {controlButtons.map(({ icon, label, onClick, active }) => (
               <button
                 key={label}
                 onClick={onClick}
