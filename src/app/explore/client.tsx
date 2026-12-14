@@ -288,6 +288,22 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
     setSelectedSlug((prev) => (prev === slug ? undefined : slug));
   }, []);
 
+  // A dot on the map opens that trail's page. Remember that we left from the
+  // map, so Back returns to the map on mobile instead of the list.
+  const handleMapPinClick = useCallback((slug: string) => {
+    sessionStorage.setItem('explore-view', 'map');
+    router.push(`/trails/${slug}`);
+  }, [router]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (sessionStorage.getItem('explore-view') !== 'map') return;
+      sessionStorage.removeItem('explore-view');
+      setMobileView('map');
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
   const toggleDifficulty = (d: Difficulty) => {
     setFilters((prev) => {
       const current = prev.difficulty ?? [];
@@ -731,7 +747,7 @@ export default function ExploreClient({ trails }: ExploreClientProps) {
           <TrailMap
             trails={filteredTrails}
             selectedTrailSlug={selectedSlug}
-            onTrailSelect={handleTrailSelect}
+            onTrailSelect={handleMapPinClick}
             height="100%"
             fitBoundsOnTrailsChange={true}
           />
